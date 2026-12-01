@@ -11,6 +11,19 @@ const moon = parseArtifactMotion(fixtures[1].artifact.blocks[0]);
 const film = (edition: "baseline" | "revised") =>
   parseArtifactMotion(projector[edition].blocks.find(block => block.kind === "cycle"));
 const poses = (block: ArtifactMotion) => block.phases.map((_, i) => phasePose(block, i));
+/** A hand-cranked animation clock: each advance runs the pending frame at that many milliseconds. */
+function frames() {
+  const callbacks = new Map<number, FrameRequestCallback>();
+  let nextId = 0;
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => { callbacks.set(++nextId, fn); return nextId; });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => { callbacks.delete(id); });
+  const now = vi.spyOn(performance, "now").mockReturnValue(100);
+  return { callbacks, restore: () => now.mockRestore(), advance(ms: number) {
+    const callback = callbacks.get(nextId)!;
+    callbacks.delete(nextId);
+    act(() => callback(100 + ms));
+  } };
+}
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("moving diagrams", () => {
@@ -55,6 +68,8 @@ describe("moving diagrams", () => {
   });
 
   it("turns the cycle from the dial, slider and phase chips while highlighting the quoted sentence", () => {
+    // A reader who prefers stillness sees each phase's settled pose at once.
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
     const { container } = render(<ArtifactMotionView block={engine}/>);
     const slider = screen.getByRole("slider", { name: "Crank angle" });
     const dial = screen.getByRole("slider", { name: "Turn Crank angle" });
@@ -86,30 +101,80 @@ describe("moving diagrams", () => {
     expect(poses(door)).toEqual([0, 1]);
   });
 
-  it("keeps the chosen phase and caption while showing its settled pose", () => {
+  it("plays a chosen phase from its start and rests on its settled pose with that phase's caption", () => {
     const block = film("revised");
-    const { container } = render(<ArtifactMotionView block={block}/>);
-    const slider = screen.getByRole("slider", { name: block.label });
-    const claw = container.querySelectorAll("svg.artifact-motion__diagram > *")[9];
-    expect(claw.getAttribute("transform")).toContain("translate(12 0)");
-    fireEvent.click(screen.getByRole("button", { name: "Engage" }));
-    expect(slider).toHaveValue("0.3");
-    expect(claw.getAttribute("transform")).toContain("translate(0 0)");
-    expect(screen.getByRole("button", { name: "Engage" })).toHaveAttribute("aria-pressed", "true");
-    expect(container.querySelector(".artifact-motion__caption")).toHaveTextContent(block.phases[0].caption);
-    fireEvent.click(screen.getByRole("button", { name: "Pull down" }));
-    expect(claw.getAttribute("transform")).toContain("translate(0 24)");
-    expect(screen.getByRole("button", { name: "Pull down" })).toHaveAttribute("aria-pressed", "true");
-    // Any other change of position reports the phase that contains it.
-    fireEvent.keyDown(slider, { key: "ArrowRight" });
-    expect(screen.getByRole("button", { name: "Release and return" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.change(slider, { target: { value: .3 } });
-    expect(screen.getByRole("button", { name: "Pull down" })).toHaveAttribute("aria-pressed", "true");
-    cleanup();
-    const printed = render(<ArtifactMotionSnapshot block={block}/>);
-    expect(screen.getByRole("heading", { name: "Engage · 0" })).toBeVisible();
-    const firstClaw = printed.container.querySelectorAll("svg.artifact-motion__diagram")[0].children[9];
-    expect(firstClaw.getAttribute("transform")).toContain("translate(0 0)");
+    const clock = frames();
+    try {
+      const { container } = render(<ArtifactMotionView block={block}/>);
+      const slider = screen.getByRole("slider", { name: block.label });
+      const claw = container.querySelectorAll("svg.artifact-motion__diagram > *")[9];
+      const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+      expect(clock.callbacks.size).toBe(0);
+      // Engage runs from 0 to 0.3 of a 4-unit cycle shown in 12 seconds: 0.9 s.
+      fireEvent.click(screen.getByRole("button", { name: "Engage" }));
+      expect(slider).toHaveValue("0");
+      expect(claw.getAttribute("transform")).toContain("translate(12 0)");
+      expect(screen.getByRole("button", { name: "Pause cycle" })).toBeVisible();
+      clock.advance(450);
+      expect(Number((slider as HTMLInputElement).value)).toBeCloseTo(.15);
+      expect(claw.getAttribute("transform")).toMatch(/^translate\(6(?:\.0+)?\d* 0\)/u);
+      expect(pressed("Engage")).toBe("true");
+      // It stops with the claw seated in the hole, still on Engage.
+      clock.advance(2000);
+      expect(slider).toHaveValue("0.3");
+      expect(claw.getAttribute("transform")).toContain("translate(0 0)");
+      expect(clock.callbacks.size).toBe(0);
+      expect(screen.getByRole("button", { name: "Play cycle" })).toBeVisible();
+      expect(pressed("Engage")).toBe("true");
+      expect(container.querySelector(".artifact-motion__caption")).toHaveTextContent(block.phases[0].caption);
+      // Pull down carries the engaged claw and the frame down together, then rests.
+      fireEvent.click(screen.getByRole("button", { name: "Pull down" }));
+      expect(slider).toHaveValue("0.3");
+      clock.advance(60_000);
+      expect(slider).toHaveValue("1.15");
+      expect(claw.getAttribute("transform")).toContain("translate(0 24)");
+      expect(pressed("Pull down")).toBe("true");
+      // Pausing a phase in mid-movement leaves ordinary playback free to continue.
+      fireEvent.click(screen.getByRole("button", { name: "Release and return" }));
+      clock.advance(300);
+      fireEvent.click(screen.getByRole("button", { name: "Pause cycle" }));
+      expect(clock.callbacks.size).toBe(0);
+      const paused = Number((slider as HTMLInputElement).value);
+      expect(paused).toBeGreaterThan(1.15);
+      expect(paused).toBeLessThan(1.42);
+      fireEvent.click(screen.getByRole("button", { name: "Play cycle" }));
+      clock.advance(3000);
+      expect(Number((slider as HTMLInputElement).value)).toBeGreaterThan(1.42);
+      // Any other change of position stops it and reports the phase that contains it.
+      fireEvent.keyDown(slider, { key: "Home" });
+      expect(clock.callbacks.size).toBe(0);
+      expect(pressed("Engage")).toBe("true");
+      fireEvent.change(slider, { target: { value: .3 } });
+      expect(pressed("Pull down")).toBe("true");
+      cleanup();
+      const printed = render(<ArtifactMotionSnapshot block={block}/>);
+      expect(screen.getByRole("heading", { name: "Engage · 0" })).toBeVisible();
+      const firstClaw = printed.container.querySelectorAll("svg.artifact-motion__diagram")[0].children[9];
+      expect(firstClaw.getAttribute("transform")).toContain("translate(0 0)");
+    } finally { clock.restore(); }
+  });
+
+  it("shows the settled pose at once when hidden or when motion is reduced", () => {
+    const block = film("revised");
+    const clock = frames();
+    try {
+      const hidden = render(<ArtifactMotionView block={block} visible={false}/>);
+      fireEvent.click(screen.getByRole("button", { name: "Engage" }));
+      expect(screen.getByRole("slider", { name: block.label })).toHaveValue("0.3");
+      expect(clock.callbacks.size).toBe(0);
+      hidden.unmount();
+      vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+      render(<ArtifactMotionView block={block}/>);
+      fireEvent.click(screen.getByRole("button", { name: "Release and return" }));
+      expect(screen.getByRole("slider", { name: block.label })).toHaveValue("1.42");
+      expect(screen.getByRole("button", { name: "Release and return" })).toHaveAttribute("aria-pressed", "true");
+      expect(clock.callbacks.size).toBe(0);
+    } finally { clock.restore(); }
   });
 
   it("plays only on request, wraps at the full turn, and stops on manual control and unmount", () => {

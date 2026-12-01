@@ -597,9 +597,12 @@ These product decisions are intentional:
   Cycle and linkedViews share one local position for every animated mark and phase.
   A cycle phase button and its printed snapshot show where the phase's opening
   movement settles, within that phase, while keeping the chosen phase's caption.
-  Channels moving for at least three quarters of the cycle and fading marks do
-  not decide that pose. A phase that opens on a held state, and every linked-view
-  position, stays at its authored at. Scrubbing and playback are unchanged.
+  The button plays that movement from the phase's start at the ordinary playback
+  speed and rests on the settled pose; a hidden view or reduced motion shows the
+  pose at once, and pausing returns to ordinary playback. Channels moving for at
+  least three quarters of the cycle and fading marks do not decide that pose. A
+  phase that opens on a held state, and every linked-view position, stays at its
+  authored at. Scrubbing and the Play control are unchanged.
   Cyclic keyframes return to the initial pose. Argument dependencies point only
   backward to distinct premises or prior conclusions; withholding a premise affects
   dependent support. An argument's optional reading mixes fixed paragraphs with

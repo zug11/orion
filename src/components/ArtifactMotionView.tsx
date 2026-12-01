@@ -104,8 +104,9 @@ export function ArtifactMotionView({ block, visible = true }: { block: ArtifactM
   const playback = useArtifactPlayback(block.period, cycle, visible, host, 12);
   const position = playback.time;
   const fraction = position / block.period;
-  // A phase chip shows the settled pose of that phase, which can coincide with
-  // the start of the next one. Keep the chosen phase until the position moves.
+  // A phase chip plays that phase's opening movement and rests on its settled
+  // pose, which can coincide with the start of the next phase. Keep the chosen
+  // phase there until the position moves again.
   const [chosen, setChosen] = useState<{ index: number; position: number } | null>(null);
   const phase = chosen?.position === position && block.phases[chosen.index]
     || phaseAt(block.phases, cycle && position === block.period ? 0 : position);
@@ -163,7 +164,7 @@ export function ArtifactMotionView({ block, visible = true }: { block: ArtifactM
     </div>
     <div className="artifact-motion__phases" role="group" aria-label={cycle ? "Cycle phases" : "View positions"}>
       {block.phases.map((p, i) => <button key={p.at} type="button" aria-pressed={p === phase}
-        onClick={() => { const pose = phasePose(block, i); set(pose); setChosen({ index: i, position: pose }); }}>{p.label}</button>)}
+        onClick={() => { const pose = phasePose(block, i); setChosen({ index: i, position: pose }); playback.playTo(p.at, pose); }}>{p.label}</button>)}
     </div>
     <p className="artifact-motion__caption" aria-live="polite">{phase.caption}</p>
     <Source passage={block.passage} phase={phase}/>
