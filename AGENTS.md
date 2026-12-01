@@ -548,7 +548,12 @@ These product decisions are intentional:
   rotations share one owner per part, and independent level/opacity effects multiply.
   Every track changes, covers the full duration and closes its seam if looping.
   Start paused. Stop when hidden, detached or offscreen. Reduced motion plays at
-  most one pass on request. Scrubbing freezes the pose. Previously saved stages
+  most one pass on request. Scrubbing freezes the pose. A small part that
+  playback carries several times its own size leaves a faint dashed path back
+  to where its own movement began, with that source ringed once. Derive it
+  locally from the saved animation for the viewer, printed poses, review image
+  and saved SVG; it is never stored. Parts positioned only by hand, and parts
+  wider than eight percent of the frame, have none. Previously saved stages
   and linked views have local playback. A saved scene plays through its stage
   quantities and traces authored flows along their arrows, including the narrow
   list layout. A scene bound to a custom control plays only the selected stage.

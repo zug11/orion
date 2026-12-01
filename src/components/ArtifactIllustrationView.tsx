@@ -1,9 +1,10 @@
-import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Fragment, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { ArtifactIllustration, DrawingPaint } from "../lib/artifactIllustration";
 import { illustrationBadges, illustrationLayout } from "../lib/artifactIllustrationLayout";
 import { animationTimeForValue, currentHandlePositions, drawingPoses, handleValueText, posePoint, poseTransform, type DrawingHandle } from "../lib/illustrationHandles";
 import { illustrationPoses } from "../lib/illustrationPoses";
 import { saveIllustrationSvg } from "../lib/illustrationSvg";
+import { illustrationTrailAt, illustrationTrails } from "../lib/illustrationTrails";
 import { drawingColors, drawingPigmentStyle, DrawingShapeView } from "./DrawingShapeView";
 import { ArtifactDrawingGlyph } from "./ArtifactDrawingGlyph";
 import { IllustrationHandleTrack } from "./IllustrationHandleTrack";
@@ -39,7 +40,10 @@ export function ArtifactIllustrationDiagram({ block, stage, selected, onSelect, 
   const hasBadges = (!block.handles && !block.animation) || !!selected;
   const badges = useMemo(() => hasBadges ? illustrationBadges(block, changes, layout) : undefined, [block, changes, layout, hasBadges]);
   const poses = useMemo(() => drawingPoses(block.handles ?? [], positions ?? [], block.animation, time), [block, positions, time]);
+  const trails = useMemo(() => illustrationTrails(block, layout), [block, layout]);
   const radius = Math.max(width, height) * 0.019;
+  // Several details can leave through one opening; mark that source once.
+  const sources: [number, number][] = [];
   return (
     <svg
       className="artifact-illustration__figure"
@@ -55,9 +59,22 @@ export function ArtifactIllustrationDiagram({ block, stage, selected, onSelect, 
         const pose = poses.get(part.id);
         const level = pose?.level ?? change?.level ?? part.level;
         const dim = selected && selected !== part.id;
+        const plan = trails.get(part.id);
+        const trail = plan && illustrationTrailAt(plan, time, pose ? posePoint(plan.centre, pose) : plan.centre, pose?.opacity ?? 1);
+        const marked = trail && !sources.some(([x, y]) => Math.hypot(trail.origin[0] - x, trail.origin[1] - y) < plan.size);
+        if (trail && marked) sources.push(trail.origin);
         return (
+          <Fragment key={part.id}>
+          {trail && (
+            // Beneath its own part: the path rises out of the opening it left.
+            <g data-drawing-trail={part.id} aria-hidden="true" fill="none" stroke="var(--text-soft, #686b70)"
+              strokeOpacity={dim ? 0.3 : 0.75} strokeWidth={radius * 0.14}>
+              <polyline points={trail.points.map(point => point.join(",")).join(" ")}
+                strokeDasharray={`${radius * 0.4} ${radius * 0.45}`} />
+              {marked && <circle cx={trail.origin[0]} cy={trail.origin[1]} r={Math.max(plan.size * 0.6, radius * 0.35)} />}
+            </g>
+          )}
           <g
-            key={part.id}
             data-drawing-part={part.id}
             data-selectable={part.selectable || undefined}
             opacity={(pose?.opacity ?? 1) * (dim ? 0.44 : part.selectable || change?.emphasis || opaque ? 1 : 0.66)}
@@ -72,6 +89,7 @@ export function ArtifactIllustrationDiagram({ block, stage, selected, onSelect, 
             ))}
             {part.icon && <ArtifactDrawingGlyph icon={part.icon} level={level} />}
           </g>
+          </Fragment>
         );
       })}
       {selectable.map((part, i) => {
