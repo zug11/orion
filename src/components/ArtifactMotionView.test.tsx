@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import artwork from "../lib/fixtures/mcpVisualArtwork.json";
 import fixtures from "../lib/fixtures/mcpVisualMotion.json";
 import { parseArtifactMotion, sampleMotion } from "../lib/artifactMotion";
 import { ArtifactMotionSnapshot, ArtifactMotionView } from "./ArtifactMotionView";
@@ -17,6 +18,36 @@ describe("moving diagrams", () => {
     }
     const sampled = sampleMotion([{ at: 0, x: 0, opacity: 1 }, { at: 4, x: 8, opacity: 0 }], 1);
     expect(sampled).toEqual({ x: 2, y: 0, angle: 0, opacity: .75, scaleX: 1, scaleY: 1 });
+  });
+
+  it("keeps the cutout, shadows and detail strokes on the same moving assembly in the viewer and in print", () => {
+    const block = parseArtifactMotion(artwork[1].artifact.blocks[0]);
+    const { container, unmount } = render(<ArtifactMotionView block={block}/>);
+    const group = container.querySelector("svg.artifact-motion__diagram > g")!;
+    const geometry = group.innerHTML;
+    expect((group as SVGElement).style.getPropertyValue("--drawing-material")).toContain("#517c98");
+    expect(group.querySelectorAll('path[fill-rule="evenodd"]')).toHaveLength(2);
+    expect(group.querySelector("line")).toHaveAttribute("stroke-width", "0.25");
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(group).toHaveAttribute("opacity", "0.5");
+    expect(group.getAttribute("transform")).toContain("translate(16 0)");
+    expect(group.innerHTML).toBe(geometry);
+    unmount();
+    const printed = render(<ArtifactMotionSnapshot block={block}/>);
+    expect(printed.container.querySelectorAll('path[fill-rule="evenodd"]')).toHaveLength(4);
+  });
+
+  it("bounds the geometry of each mark and of each complete view", () => {
+    const block = parseArtifactMotion(artwork[1].artifact.blocks[0]);
+    const mark = block.views[0].marks[0];
+    const detail = mark.details![0];
+    const parse = (groups: number, details: number) => parseArtifactMotion({
+      ...block, views: [{ ...block.views[0], marks: Array(groups).fill({ ...mark, details: Array(details).fill(detail) }) }],
+    });
+    expect(() => parse(1, 24)).not.toThrow();
+    expect(() => parse(1, 25)).toThrow();
+    expect(() => parse(8, 23)).not.toThrow();
+    expect(() => parse(8, 24)).toThrow();
   });
 
   it("turns the cycle from the dial, slider and phase chips while highlighting the quoted sentence", () => {

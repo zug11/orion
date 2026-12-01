@@ -485,7 +485,11 @@ try {
   });
 
   // The renderer exercises this same v1 document corpus against its generation validators.
-  const visualCases = JSON.parse(await readFile(new URL("../src/lib/fixtures/mcpVisualArtifacts.json", import.meta.url), "utf8"));
+  const visualCases = [];
+  for (const file of ["mcpVisualArtifacts.json", "mcpVisualArtwork.json"]) {
+    const fixture = new URL(`../src/lib/fixtures/${file}`, import.meta.url);
+    visualCases.push(...JSON.parse(await readFile(fixture, "utf8")));
+  }
   const visualTool = "orion_insert_visual_artifact";
   const currentBody = async () => {
     const saved = JSON.parse(await readFile(vaultPath, "utf8"));

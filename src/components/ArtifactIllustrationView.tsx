@@ -1,81 +1,21 @@
-import { memo, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import {
-  type ArtifactIllustration,
-  type DrawingPaint,
-  type DrawingShape,
-  type DrawingTone,
-} from "../lib/artifactIllustration";
+import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import type { ArtifactIllustration, DrawingPaint } from "../lib/artifactIllustration";
 import { illustrationBadges, illustrationLayout } from "../lib/artifactIllustrationLayout";
 import { animationTimeForValue, currentHandlePositions, drawingPoses, handleValueText, posePoint, poseTransform, type DrawingHandle } from "../lib/illustrationHandles";
 import { illustrationPoses } from "../lib/illustrationPoses";
 import { saveIllustrationSvg } from "../lib/illustrationSvg";
+import { drawingColors, drawingPigmentStyle, DrawingShapeView } from "./DrawingShapeView";
 import { ArtifactDrawingGlyph } from "./ArtifactDrawingGlyph";
 import { IllustrationHandleTrack } from "./IllustrationHandleTrack";
 import { useArtifactPlayback } from "./useArtifactPlayback";
 import "./ArtifactIllustrationView.css";
 
-const colors: Record<DrawingTone, string> = {
-  accent: "var(--va-accent, #7665ba)",
-  warm: "var(--va-warm, #996a21)",
-  cool: "var(--va-cool, #377960)",
-  rose: "var(--rose, #ac5064)",
-  neutral: "var(--text-soft, #515760)",
-  ground: "var(--muted, #727980)",
-};
+const opaquePaints = new Set<DrawingPaint>(["surface", "body", "shadow", "highlight"]);
+
 function handleColor(block: ArtifactIllustration, handle: DrawingHandle) {
   const tone = block.parts.find(part => part.id === handle.effects[0].parts[0])?.tone;
-  return tone && tone !== "neutral" && tone !== "ground" ? colors[tone] : colors.accent;
+  return tone && tone !== "neutral" && tone !== "ground" ? drawingColors[tone] : drawingColors.accent;
 }
-const weight: Record<DrawingPaint, number> = {
-  outline: 2.4,
-  soft: 2,
-  fill: 2,
-  solid: 0,
-  surface: 2,
-  bold: 5.5,
-  heavy: 9,
-  thin: 1.2,
-  dashed: 1.6,
-  dotted: 3.4,
-  level: 0,
-};
-const Shape = memo(function Shape({ shape, level }: { shape: DrawingShape; level?: number }) {
-  const filled = { soft: 22, fill: 46, level: 50, solid: 100 };
-  const opacity = filled[shape.paint as keyof typeof filled];
-  const style = {
-    stroke: weight[shape.paint] ? "currentColor" : "none",
-    strokeWidth: weight[shape.paint],
-    fill: shape.paint === "surface" ? "var(--surface-1, Canvas)" : opacity ? "currentColor" : "none",
-    fillOpacity: opacity ? opacity / 100 : undefined,
-    strokeDasharray: shape.paint === "dashed" ? "6 5" : shape.paint === "dotted" ? "3 2.2" : undefined,
-  };
-  switch (shape.type) {
-    case "rect": {
-      const height = shape.h * (shape.paint === "level" ? (level ?? 0) : 1);
-      return (
-        <rect x={shape.x} y={shape.y + shape.h - height} width={shape.w} height={height} rx={shape.r} {...style} />
-      );
-    }
-    case "circle":
-      return <circle cx={shape.cx} cy={shape.cy} r={shape.r} {...style} />;
-    case "ellipse":
-      return <ellipse cx={shape.cx} cy={shape.cy} rx={shape.rx} ry={shape.ry} {...style} />;
-    case "line":
-      return <line x1={shape.x1} y1={shape.y1} x2={shape.x2} y2={shape.y2} {...style} />;
-    case "path":
-      return <path d={shape.d} {...style} />;
-    case "polygon":
-    case "polyline": {
-      const points = shape.points.map((p) => p.join(",")).join(" ");
-      return shape.type === "polygon" ? (
-        <polygon points={points} {...style} />
-      ) : (
-        <polyline points={points} {...style} />
-      );
-    }
-  }
-});
-
 type DiagramProps = {
   block: ArtifactIllustration;
   stage: number;
@@ -90,6 +30,11 @@ export function ArtifactIllustrationDiagram({ block, stage, selected, onSelect, 
   const { left, top, width, height } = layout;
   const changes = useMemo(() => block.states?.items[stage]?.changes ?? [], [block, stage]);
   const parts = useMemo(() => block.parts.slice().sort((a, b) => (a.layer ?? 0) - (b.layer ?? 0)), [block]);
+  const layers = useMemo(() => parts.map(part => {
+    const change = changes.find(c => c.part === part.id);
+    const shapes = change?.shapes ?? part.shapes;
+    return { part, change, shapes, opaque: shapes?.some(shape => opaquePaints.has(shape.paint)) };
+  }), [parts, changes]);
   const selectable = block.parts.filter((p) => p.selectable);
   const hasBadges = (!block.handles && !block.animation) || !!selected;
   const badges = useMemo(() => hasBadges ? illustrationBadges(block, changes, layout) : undefined, [block, changes, layout, hasBadges]);
@@ -105,8 +50,7 @@ export function ArtifactIllustrationDiagram({ block, stage, selected, onSelect, 
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {parts.map((part) => {
-        const change = changes.find((c) => c.part === part.id);
+      {layers.map(({ part, change, shapes, opaque }) => {
         if (change?.hidden) return null;
         const pose = poses.get(part.id);
         const level = pose?.level ?? change?.level ?? part.level;
@@ -116,14 +60,15 @@ export function ArtifactIllustrationDiagram({ block, stage, selected, onSelect, 
             key={part.id}
             data-drawing-part={part.id}
             data-selectable={part.selectable || undefined}
-            opacity={(pose?.opacity ?? 1) * (dim ? 0.44 : part.selectable || change?.emphasis ? 1 : 0.66)}
+            opacity={(pose?.opacity ?? 1) * (dim ? 0.44 : part.selectable || change?.emphasis || opaque ? 1 : 0.66)}
             transform={poseTransform(pose)}
             pointerEvents={pose?.opacity === 0 ? "none" : undefined}
-            color={colors[part.tone]}
+            color={drawingColors[part.tone]}
+            style={drawingPigmentStyle(part.pigment)}
             onClick={part.selectable && onSelect ? () => onSelect(part.id) : undefined}
           >
-            {(change?.shapes ?? part.shapes)?.map((shape, i) => (
-              <Shape key={i} shape={shape} level={level} />
+            {shapes?.map((shape, i) => (
+              <DrawingShapeView key={i} shape={shape} level={level} />
             ))}
             {part.icon && <ArtifactDrawingGlyph icon={part.icon} level={level} />}
           </g>

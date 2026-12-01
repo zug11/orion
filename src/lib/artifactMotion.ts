@@ -1,5 +1,5 @@
-import { object, list, literal as text, finite as num } from "./artifactValidation";
-import { DRAWING_TONES, readDrawingPath, type DrawingTone } from "./artifactIllustration";
+import { object, list, literal as text, finite as num, oneOf } from "./artifactValidation";
+import { DRAWING_TONES, parseDrawingPigment, parseDrawingShape, readDrawingPath, type DrawingShape, type DrawingTone } from "./artifactIllustration";
 
 export type MotionFrame = {
   at: number;
@@ -13,9 +13,12 @@ export type MotionFrame = {
 export interface MotionMark {
   d: string;
   tone: DrawingTone;
+  pigment?: string;
   filled?: boolean;
   strokeWidth?: number;
   fillOpacity?: number;
+  fillRule?: "nonzero" | "evenodd";
+  details?: DrawingShape[];
   pivot?: [number, number];
   motion?: MotionFrame[];
 }
@@ -44,18 +47,25 @@ type Attribute = keyof typeof FRAME_LIMITS;
 const attributes = Object.keys(FRAME_LIMITS) as Attribute[];
 
 function mark(raw: unknown, period: number, wraps: boolean): MotionMark {
-  const obj = object(raw, ["d", "tone", "filled", "strokeWidth", "fillOpacity", "pivot", "motion"]);
+  const obj = object(raw, ["d", "tone", "pigment", "filled", "strokeWidth", "fillOpacity", "fillRule", "details", "pivot", "motion"]);
   const d = text(obj.d, 1800);
   readDrawingPath(d, [240, 160]);
   const tone = obj.tone as DrawingTone;
   if (!DRAWING_TONES.includes(tone)) return invalid("Unknown drawing tone.");
   const result: MotionMark = { d, tone };
+  if (obj.pigment !== undefined) result.pigment = parseDrawingPigment(obj.pigment);
   if (obj.filled !== undefined) {
     if (typeof obj.filled !== "boolean") return invalid("Invalid fill.");
     result.filled = obj.filled;
   }
   if (obj.strokeWidth !== undefined) result.strokeWidth = num(obj.strokeWidth, 0.25, 4);
   if (obj.fillOpacity !== undefined) result.fillOpacity = num(obj.fillOpacity, 0, 1);
+  if (obj.fillRule !== undefined) result.fillRule = oneOf(obj.fillRule, ["nonzero", "evenodd"] as const);
+  if (obj.details !== undefined) result.details = list(obj.details, 1, 24, item => {
+    const detail = parseDrawingShape(item, [240, 160]);
+    if (detail.paint === "level") return invalid("Use a motion keyframe to change a level in this view.");
+    return detail;
+  });
   if (obj.pivot !== undefined) {
     if (!Array.isArray(obj.pivot) || obj.pivot.length !== 2) return invalid("Invalid pivot.");
     result.pivot = [num(obj.pivot[0], 0, 240), num(obj.pivot[1], 0, 160)];
@@ -103,6 +113,8 @@ export function parseArtifactMotion(raw: unknown): ArtifactMotion {
   const views = list(obj.views, count, count, item => {
     const view = object(item, ["label", "marks"]);
     const marks = list(view.marks, 1, 32, m => mark(m, period, kind === "cycle"));
+    if (marks.reduce((count, m) => count + 1 + (m.details?.length ?? 0), 0) > 192)
+      return invalid("A moving view can contain up to 192 shapes including its details.");
     if (!marks.some(m => m.motion?.some((frame, i, frames) =>
       i > 0 && attributes.some(key => frameValue(frame, key) !== frameValue(frames[i - 1], key)))))
       return invalid("Each view must respond to the control.");

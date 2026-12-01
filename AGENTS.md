@@ -525,7 +525,19 @@ These product decisions are intentional:
   a drawing with the same model that drew it. Use the validated illustration block for layers,
   selectable parts, stage changes and source quotes. The host owns paths,
   styles, framing and numbered controls. Library glyphs are optional. Each
-  part's quote must occur in its passage. Each excerpt of a generated passage
+  part's quote must occur in its passage. Dedicated illustration and unguided
+  Cycle/Linked views calls receive only the applicable drawing vocabulary.
+  Mixed compositions keep the full block vocabulary. All three can draw opaque
+  body, shadow and highlight shapes, set a per-shape tone and stroke width, and
+  cut openings using an even-odd compound path. Parts and moving marks can set
+  a material pigment as exactly six hexadecimal digits after #. Resolve it
+  locally for the current theme. Labels and controls use Orion’s palette. Each path allows 256 explicit
+  absolute commands within the existing text, canvas and document bounds.
+  A moving mark can carry up to 24 detail shapes in its local coordinates,
+  with a total of 192 base paths and detail shapes per view. The group shares
+  one transform and opacity across live playback and exported poses. Each
+  part's material is resolved in the current theme when saving SVG.
+  Each excerpt of a generated passage
   must come from the selection. An explicit drawing gets at most one correction for invalid
   output, including an all-symbol response to an explicit Draw request.
   Optional handles bind source-quoted straight or turning gestures to groups of original parts.

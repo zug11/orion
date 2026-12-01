@@ -43,8 +43,20 @@ pub(crate) const GLYPHS: &[&str] = &[
     "globe",
 ];
 pub(crate) const PAINTS: &[&str] = &[
-    "outline", "soft", "fill", "solid", "surface", "bold", "heavy", "thin", "dashed", "dotted",
+    "outline",
+    "soft",
+    "fill",
+    "solid",
+    "surface",
+    "bold",
+    "heavy",
+    "thin",
+    "dashed",
+    "dotted",
     "level",
+    "body",
+    "shadow",
+    "highlight",
 ];
 pub(crate) const TONES: &[&str] = &["accent", "warm", "cool", "rose", "neutral", "ground"];
 
@@ -68,6 +80,15 @@ fn boolean(v: &Value) -> Result<bool, String> {
         .ok_or_else(|| invalid("expected a boolean drawing option"))
 }
 
+pub(crate) fn pigment(value: &Value) -> Result<(), String> {
+    let rgb = value.as_str().and_then(|s| s.strip_prefix('#'));
+    if rgb.is_some_and(|s| s.len() == 6 && s.bytes().all(|b| b.is_ascii_hexdigit())) {
+        Ok(())
+    } else {
+        Err(invalid("a drawing pigment must be a six-digit hex colour"))
+    }
+}
+
 pub(crate) fn path(value: &Value, (width, height): Size) -> Result<(), String> {
     let error =
         || invalid("invalid illustration path; use explicit absolute commands within the canvas");
@@ -89,8 +110,8 @@ pub(crate) fn path(value: &Value, (width, height): Size) -> Result<(), String> {
             return Err(error());
         }
         groups += 1;
-        if groups > 96 {
-            return Err(error());
+        if groups > 256 {
+            return Err(invalid("use at most 256 commands in one drawing path"));
         }
         input = input[1..].trim_start_matches(js_space);
         for (i, max) in limits.iter().enumerate() {
@@ -147,56 +168,113 @@ fn shapes(values: &Value, (w, h): Size, total: &mut usize) -> Result<(), String>
         if *total > 520 {
             return Err(invalid("too many drawing shapes"));
         }
-        let paint = option(&v["paint"], PAINTS)?;
-        if paint == "level" && v["type"] != "rect" {
-            return Err(invalid("only rectangles can take level paint"));
+        shape(v, (w, h))?;
+    }
+    Ok(())
+}
+
+pub(crate) fn shape(v: &Value, (w, h): Size) -> Result<(), String> {
+    if let Some(tone) = v.get("tone") {
+        option(tone, TONES)?;
+    }
+    if let Some(width) = v.get("strokeWidth") {
+        number(width, 0.25, 9.)?;
+    }
+    let paint = option(&v["paint"], PAINTS)?;
+    if paint == "level" && v["type"] != "rect" {
+        return Err(invalid("only rectangles can take level paint"));
+    }
+    let x = |key: &str| number(&v[key], 0., w);
+    let y = |key: &str| number(&v[key], 0., h);
+    match v["type"].as_str() {
+        Some("rect") => {
+            fields(
+                v,
+                &[
+                    "type",
+                    "paint",
+                    "strokeWidth",
+                    "tone",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "r",
+                ],
+            )?;
+            let width = positive(&v["w"], w - x("x")?)?;
+            let height = positive(&v["h"], h - y("y")?)?;
+            if let Some(r) = v.get("r") {
+                number(r, 0., width.min(height) / 2.)?;
+            }
         }
-        let x = |key: &str| number(&v[key], 0., w);
-        let y = |key: &str| number(&v[key], 0., h);
-        match v["type"].as_str() {
-            Some("rect") => {
-                fields(v, &["type", "paint", "x", "y", "w", "h", "r"])?;
-                let width = positive(&v["w"], w - x("x")?)?;
-                let height = positive(&v["h"], h - y("y")?)?;
-                if let Some(r) = v.get("r") {
-                    number(r, 0., width.min(height) / 2.)?;
-                }
+        Some(kind @ ("circle" | "ellipse")) => {
+            let cx = x("cx")?;
+            let cy = y("cy")?;
+            let mx = cx.min(w - cx);
+            let my = cy.min(h - cy);
+            if kind == "circle" {
+                fields(
+                    v,
+                    &["type", "paint", "strokeWidth", "tone", "cx", "cy", "r"],
+                )?;
+                positive(&v["r"], mx.min(my))?;
+            } else {
+                fields(
+                    v,
+                    &[
+                        "type",
+                        "paint",
+                        "strokeWidth",
+                        "tone",
+                        "cx",
+                        "cy",
+                        "rx",
+                        "ry",
+                    ],
+                )?;
+                positive(&v["rx"], mx)?;
+                positive(&v["ry"], my)?;
             }
-            Some(kind @ ("circle" | "ellipse")) => {
-                let cx = x("cx")?;
-                let cy = y("cy")?;
-                let mx = cx.min(w - cx);
-                let my = cy.min(h - cy);
-                if kind == "circle" {
-                    fields(v, &["type", "paint", "cx", "cy", "r"])?;
-                    positive(&v["r"], mx.min(my))?;
-                } else {
-                    fields(v, &["type", "paint", "cx", "cy", "rx", "ry"])?;
-                    positive(&v["rx"], mx)?;
-                    positive(&v["ry"], my)?;
-                }
-            }
-            Some("line") => {
-                fields(v, &["type", "paint", "x1", "y1", "x2", "y2"])?;
-                x("x1")?;
-                x("x2")?;
-                y("y1")?;
-                y("y2")?;
-            }
-            Some(kind @ ("polygon" | "polyline")) => {
-                fields(v, &["type", "paint", "points"])?;
-                for p in list(&v["points"], if kind == "polygon" { 3 } else { 2 }, 80)? {
-                    let pair = list(p, 2, 2)?;
-                    number(&pair[0], 0., w)?;
-                    number(&pair[1], 0., h)?;
-                }
-            }
-            Some("path") => {
-                fields(v, &["type", "paint", "d"])?;
-                path(&v["d"], (w, h))?;
-            }
-            _ => return Err(invalid("unknown drawing shape")),
         }
+        Some("line") => {
+            fields(
+                v,
+                &[
+                    "type",
+                    "paint",
+                    "strokeWidth",
+                    "tone",
+                    "x1",
+                    "y1",
+                    "x2",
+                    "y2",
+                ],
+            )?;
+            x("x1")?;
+            x("x2")?;
+            y("y1")?;
+            y("y2")?;
+        }
+        Some(kind @ ("polygon" | "polyline")) => {
+            fields(v, &["type", "paint", "strokeWidth", "tone", "points"])?;
+            for p in list(&v["points"], if kind == "polygon" { 3 } else { 2 }, 80)? {
+                let pair = list(p, 2, 2)?;
+                number(&pair[0], 0., w)?;
+                number(&pair[1], 0., h)?;
+            }
+        }
+        Some("path") => {
+            fields(
+                v,
+                &["type", "paint", "strokeWidth", "tone", "d", "fillRule"],
+            )?;
+            if let Some(rule) = v.get("fillRule") {
+                option(rule, &["nonzero", "evenodd"])?;
+            }
+            path(&v["d"], (w, h))?;
+        }
+        _ => return Err(invalid("unknown drawing shape")),
     }
     Ok(())
 }
@@ -241,6 +319,7 @@ pub(crate) fn validate(value: &Value) -> Result<(), String> {
                 "id",
                 "name",
                 "tone",
+                "pigment",
                 "selectable",
                 "about",
                 "quote",
@@ -261,6 +340,9 @@ pub(crate) fn validate(value: &Value) -> Result<(), String> {
         }
         literal(&part["name"], 80, false)?;
         option(&part["tone"], TONES)?;
+        if let Some(color) = part.get("pigment") {
+            pigment(color)?;
+        }
         let selectable = boolean(&part["selectable"])?;
         any_selectable |= selectable;
         if selectable || part.get("about").is_some() {

@@ -92,6 +92,9 @@ import deferredDrawingInstructions from "./deferredDrawingInstructions.txt?raw";
 import visualSelectionReaderInstructions from "./visualSelectionReaderInstructions.txt?raw";
 import artifactBaseInstructions from "./visualArtifactInstructions.txt?raw";
 import illustrationInstructions from "./artifactIllustrationInstructions.txt?raw";
+import drawingBrief from "./visualDrawingBrief.txt?raw";
+import drawingShapes from "./visualDrawingShapes.txt?raw";
+import motionInstructions from "./visualMotionInstructions.txt?raw";
 import calculatorInstructions from "./visualArtifactCalculatorInstructions.txt?raw";
 
 const VAULT_STORAGE_KEY = "orion:vault:v2";
@@ -3431,12 +3434,14 @@ function chatInstructions(allowNoteActions: boolean): string {
 }
 
 function chatProviderInstructions(request: ChatRequest): string {
-  if (request.visualReview && request.mode === "visual-artifact") return reviewInstructions;
   if (request.mode === "visual-artifact") {
     const packet = parseArtifactGenerationInput(JSON.parse(request.prompt));
     if (packet.readSelection) return visualSelectionReaderInstructions;
-    const plan = !packet.drawing;
-    return [artifactBaseInstructions, illustrationInstructions, calculatorInstructions, ...(plan ? [deferredDrawingInstructions] : [])].join("\n");
+    if (request.visualReview) return [reviewInstructions, drawingShapes].join("\n");
+    if (packet.drawing) return [drawingBrief, illustrationInstructions, drawingShapes].join("\n");
+    if ((packet.format === "cycle" || packet.format === "linkedViews") && !packet.guidance.trim())
+      return [drawingBrief, motionInstructions, drawingShapes].join("\n");
+    return [artifactBaseInstructions, illustrationInstructions, motionInstructions, drawingShapes, calculatorInstructions, deferredDrawingInstructions].join("\n");
   }
   if (request.mode === "voice-synthesis") return VOICE_SYNTHESIS_INSTRUCTIONS;
   if (request.mode === "chat-suggestions") return CHAT_SUGGESTIONS_INSTRUCTIONS;

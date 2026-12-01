@@ -32,9 +32,12 @@ fn mark(raw: &Value, period: f64, wraps: bool) -> Result<bool, String> {
         &[
             "d",
             "tone",
+            "pigment",
             "filled",
             "strokeWidth",
             "fillOpacity",
+            "fillRule",
+            "details",
             "pivot",
             "motion",
         ],
@@ -47,6 +50,9 @@ fn mark(raw: &Value, period: f64, wraps: bool) -> Result<bool, String> {
     {
         return Err(invalid("unknown motion drawing tone"));
     }
+    if let Some(color) = raw.get("pigment") {
+        illustration::pigment(color)?;
+    }
     if raw.get("filled").is_some_and(|v| !v.is_boolean()) {
         return Err(invalid("expected a boolean fill"));
     }
@@ -55,6 +61,19 @@ fn mark(raw: &Value, period: f64, wraps: bool) -> Result<bool, String> {
     }
     if let Some(opacity) = raw.get("fillOpacity") {
         number(opacity, 0., 1.)?;
+    }
+    if let Some(rule) = raw.get("fillRule") {
+        if !matches!(rule.as_str(), Some("evenodd" | "nonzero")) {
+            return Err(invalid("unknown path fill rule"));
+        }
+    }
+    if let Some(details) = raw.get("details") {
+        for detail in list(details, 1, 24)? {
+            illustration::shape(detail, (240., 160.))?;
+            if detail["paint"] == "level" {
+                return Err(invalid("level paint needs a level driver"));
+            }
+        }
     }
     if let Some(pivot) = raw.get("pivot") {
         let xy = list(pivot, 2, 2)?;
@@ -142,8 +161,13 @@ pub(super) fn validate(raw: &Value) -> Result<(), String> {
         fields(view, &["label", "marks"])?;
         literal(&view["label"], 80, false)?;
         let mut moves = false;
+        let mut shapes = 0;
         for item in list(&view["marks"], 1, 32)? {
             moves |= mark(item, period, count == 1)?;
+            shapes += 1 + item["details"].as_array().map_or(0, Vec::len);
+            if shapes > 192 {
+                return Err(invalid("too many shapes in one moving view"));
+            }
         }
         if !moves {
             return Err(invalid("each view must respond to the shared control"));
@@ -159,10 +183,19 @@ pub(crate) fn definitions() -> Vec<Value> {
     for (key, min, max, _) in POSE {
         pose[key] = bounded(min, max);
     }
+    let mut details = array(
+        json!({"allOf":[{"$ref":"#/$defs/illustrationShape"},{"not":{"properties":{"paint":{"const":"level"}}}}]}),
+        1,
+        24,
+    );
+    details["description"] = json!("Ordered detail shapes in the base path's 240 x 160 coordinates. The entire assembly shares one transform and opacity. Each view allows 192 base paths and detail shapes combined.");
     let drawing = object(
         json!({
             "d": string(1800), "tone": {"type":"string","enum":illustration::TONES},
+            "pigment": super::super::visual_artifact_illustration_schema::pigment_schema(),
             "filled":{"type":"boolean"}, "strokeWidth":bounded(0.25,4.), "fillOpacity":bounded(0.,1.),
+            "fillRule":{"enum":["nonzero","evenodd"]},
+            "details":details,
             "pivot":{"type":"array","minItems":2,"maxItems":2,"prefixItems":[bounded(0.,240.),bounded(0.,160.)]},
             "motion":array(object(pose,&["at"]),2,24)
         }),

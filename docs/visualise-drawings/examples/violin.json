@@ -1,0 +1,508 @@
+{
+  "request": {
+    "source": "A violin has a varnished wooden body with two rounded bouts and a narrow, deeply curved waist. Two f-shaped sound holes flank the raised bridge. Four strings run from the tailpiece over the bridge, then along a dark fingerboard to the pegs. At the far end of the neck, the carved scroll curls into a spiral.",
+    "guidance": "",
+    "format": "explainer",
+    "drawing": true
+  },
+  "baseline": {
+    "version": 1,
+    "format": "explainer",
+    "title": "A violin, from tailpiece to scroll",
+    "summary": "Trace the four strings from the tailpiece to the pegs. Select a part to inspect it.",
+    "blocks": [
+      {
+        "kind": "illustration",
+        "view": "portrait",
+        "passage": "A violin has a varnished wooden body with two rounded bouts and a narrow, deeply curved waist. Two f-shaped sound holes flank the raised bridge. Four strings run from the tailpiece over the bridge, then along a dark fingerboard to the pegs. At the far end of the neck, the carved scroll curls into a spiral.",
+        "parts": [
+          {
+            "id": "body",
+            "name": "Varnished wooden body",
+            "tone": "warm",
+            "selectable": true,
+            "about": "Follow the outer edge: the two rounded bouts curve inward to meet a narrow waist.",
+            "quote": "a varnished wooden body with two rounded bouts and a narrow, deeply curved waist",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 200 218 C 163 211 126 221 113 248 C 103 270 109 290 122 301 L 114 309 C 135 305 147 321 146 342 C 145 358 136 371 115 370 L 123 379 C 99 396 82 425 86 462 C 91 509 137 537 190 538 Q 200 544 210 538 C 264 538 308 509 314 462 C 318 426 302 397 277 379 L 285 370 C 265 372 255 357 254 342 C 253 319 265 305 286 309 L 278 301 C 293 287 296 266 287 248 C 274 221 236 212 200 218 Z",
+                "paint": "soft"
+              },
+              {
+                "type": "path",
+                "d": "M 187 223 C 152 219 124 233 118 255 Q 110 283 128 300 M 272 300 Q 289 281 282 255 C 274 231 245 219 213 223 M 127 383 C 102 404 90 429 93 459 C 97 502 138 530 192 532 M 273 383 C 299 406 311 433 306 465 C 298 506 258 531 208 532",
+                "paint": "thin"
+              },
+              {
+                "type": "path",
+                "d": "M 129 245 Q 120 259 122 275 M 111 416 Q 100 440 105 461 M 111 472 Q 124 504 155 514 M 268 402 Q 288 430 285 451",
+                "paint": "thin"
+              }
+            ]
+          },
+          {
+            "id": "neck",
+            "name": "Neck",
+            "tone": "warm",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 188 49 Q 185 64 188 86 L 183 220 Q 183 230 175 238 Q 201 246 225 237 Q 218 229 217 219 L 212 86 Q 215 63 211 49 Z",
+                "paint": "surface"
+              }
+            ]
+          },
+          {
+            "id": "pegs",
+            "name": "Pegs",
+            "tone": "neutral",
+            "selectable": true,
+            "about": "The strings reach the pegs beyond the fingerboard.",
+            "quote": "along a dark fingerboard to the pegs",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 211 58 L 222 56 C 222 50 233 50 233 56 C 234 63 224 65 222 60 L 211 62 Z M 188 63 L 176 61 C 174 56 165 57 165 63 C 165 70 174 72 177 66 L 188 68 Z M 211 74 L 222 72 C 224 66 234 67 234 73 C 234 80 224 81 222 76 L 211 79 Z M 188 80 L 176 78 C 174 72 164 73 164 80 C 165 86 174 87 177 83 L 188 85 Z",
+                "paint": "solid"
+              }
+            ]
+          },
+          {
+            "id": "scroll",
+            "name": "Carved scroll",
+            "tone": "warm",
+            "selectable": true,
+            "about": "At the far end of the neck, the scroll curls back into a spiral.",
+            "quote": "the carved scroll curls into a spiral",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 189 57 C 191 48 178 47 179 33 C 180 17 195 11 207 17 C 221 23 222 39 214 47 Q 208 52 212 57 Q 200 54 189 57 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 191 50 C 210 53 221 37 211 25 C 201 14 183 22 185 35 C 187 46 202 48 207 39 C 212 30 201 23 195 29 C 190 34 195 40 200 37 Q 203 35 200 33",
+                "paint": "bold"
+              }
+            ]
+          },
+          {
+            "id": "fingerboard",
+            "name": "Dark fingerboard",
+            "tone": "neutral",
+            "selectable": true,
+            "about": "The four strings run along this dark strip on their way to the pegs.",
+            "quote": "along a dark fingerboard to the pegs",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 189 89 Q 200 87 211 89 L 223 318 Q 200 323 177 318 Z",
+                "paint": "solid"
+              }
+            ]
+          },
+          {
+            "id": "holes",
+            "name": "F-shaped sound holes",
+            "tone": "neutral",
+            "selectable": true,
+            "about": "Look on either side of the bridge for a matching f-shaped opening.",
+            "quote": "Two f-shaped sound holes flank the raised bridge.",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 164 328 C 158 330 155 321 160 318 C 171 311 174 323 171 337 L 166 355 L 171 353 L 170 357 L 165 359 C 159 378 161 393 149 399 C 139 402 135 393 140 388 C 144 384 151 388 148 393 C 155 390 155 371 161 360 L 156 362 L 157 358 L 162 356 C 167 342 172 322 166 321 Q 168 326 164 328 Z",
+                "paint": "solid"
+              },
+              {
+                "type": "path",
+                "d": "M 236 328 C 242 330 245 321 240 318 C 229 311 226 323 229 337 L 234 355 L 229 353 L 230 357 L 235 359 C 241 378 239 393 251 399 C 261 402 265 393 260 388 C 256 384 249 388 252 393 C 245 390 245 371 239 360 L 244 362 L 243 358 L 238 356 C 233 342 228 322 234 321 Q 232 326 236 328 Z",
+                "paint": "solid"
+              }
+            ]
+          },
+          {
+            "id": "bridge",
+            "name": "Raised bridge",
+            "tone": "warm",
+            "selectable": true,
+            "about": "The strings pass over the bridge between the two sound holes.",
+            "quote": "Two f-shaped sound holes flank the raised bridge.",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 175 353 Q 199 342 225 353 L 223 359 L 218 359 Q 215 363 221 365 L 224 371 L 214 371 Q 215 361 206 362 L 194 362 Q 185 361 186 371 L 176 371 L 179 365 Q 185 363 182 359 L 177 360 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 176 355 Q 200 345 224 355",
+                "paint": "thin"
+              }
+            ]
+          },
+          {
+            "id": "tailpiece",
+            "name": "Tailpiece",
+            "tone": "neutral",
+            "selectable": true,
+            "about": "Start here to trace the four strings toward the bridge.",
+            "quote": "Four strings run from the tailpiece over the bridge",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 177 426 Q 200 416 223 426 C 222 447 210 466 207 491 L 205 517 Q 200 522 195 517 L 193 491 C 190 466 178 448 177 426 Z",
+                "paint": "solid"
+              },
+              {
+                "type": "path",
+                "d": "M 196 517 L 196 533 Q 200 537 204 533 L 204 517",
+                "paint": "outline"
+              }
+            ]
+          },
+          {
+            "id": "strings",
+            "name": "Four strings",
+            "tone": "accent",
+            "selectable": true,
+            "about": "Each string follows the same route: from the tailpiece, over the raised bridge and along the fingerboard to a peg.",
+            "quote": "Four strings run from the tailpiece over the bridge, then along a dark fingerboard to the pegs.",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 185 429 L 185 351 L 193 89 L 189 82 L 184 82 M 195 426 L 195 349 L 198 89 L 194 67 L 185 65 M 205 426 L 205 349 L 202 89 L 206 60 L 214 59 M 215 429 L 215 351 L 207 89 L 211 76 L 215 75",
+                "paint": "thin"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "revised": {
+    "version": 1,
+    "format": "explainer",
+    "title": "The violin, from tailpiece to scroll",
+    "summary": "Follow the four strings up the center. At the waist, they cross the raised bridge between the two sound holes.",
+    "blocks": [
+      {
+        "kind": "illustration",
+        "view": "portrait",
+        "passage": "A violin has a varnished wooden body with two rounded bouts and a narrow, deeply curved waist. Two f-shaped sound holes flank the raised bridge. Four strings run from the tailpiece over the bridge, then along a dark fingerboard to the pegs. At the far end of the neck, the carved scroll curls into a spiral.",
+        "parts": [
+          {
+            "id": "sound-holes",
+            "name": "Paired sound holes",
+            "tone": "ground",
+            "pigment": "#332019",
+            "selectable": true,
+            "about": "The two f-shaped openings sit on opposite sides of the bridge.",
+            "quote": "Two f-shaped sound holes flank the raised bridge.",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 147 333 L 169 333 L 169 400 L 138 400 Z M 231 333 L 253 333 L 262 400 L 231 400 Z"
+              }
+            ]
+          },
+          {
+            "id": "belly",
+            "name": "Varnished wooden body",
+            "tone": "warm",
+            "pigment": "#BA642D",
+            "selectable": true,
+            "about": "The outline rounds outward at each bout and cuts deeply inward at the waist.",
+            "quote": "two rounded bouts and a narrow, deeply curved waist",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "fillRule": "evenodd",
+                "d": "M 200 210 C 167 209 139 217 126 240 C 114 261 116 286 126 306 Q 130 315 120 323 C 132 321 142 327 145 340 C 149 358 142 378 130 385 Q 123 389 113 386 Q 121 393 113 404 C 98 425 90 449 95 475 C 101 510 141 532 197 533 C 252 534 295 514 304 479 C 311 451 302 426 287 404 Q 279 393 287 386 Q 277 389 270 385 C 258 378 251 358 255 340 C 258 327 268 321 280 323 Q 270 315 274 306 C 284 286 286 261 274 240 C 261 217 233 209 200 210 Z M 161 342 C 155 344 153 337 158 335 C 165 331 169 339 165 348 C 161 357 156 361 155 367 L 160 364 L 154 371 C 153 379 155 387 151 393 C 147 399 139 397 140 391 C 141 386 148 386 148 391 C 151 387 147 377 150 369 L 146 371 L 151 365 C 154 357 164 348 163 341 Z M 239 342 C 245 344 247 337 242 335 C 235 331 231 339 235 348 C 239 357 244 361 245 367 L 240 364 L 246 371 C 247 379 245 387 249 393 C 253 399 261 397 260 391 C 259 386 252 386 252 391 C 249 387 253 377 250 369 L 254 371 L 249 365 C 246 357 236 348 237 341 Z"
+              },
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 298 431 C 310 462 299 491 277 508 C 251 529 197 540 151 525 C 191 535 246 524 270 506 C 296 487 305 461 298 431 Z"
+              },
+              {
+                "type": "path",
+                "paint": "thin",
+                "strokeWidth": 0.8,
+                "d": "M 197 215 C 162 215 141 225 130 243 C 118 265 123 293 132 307 Q 135 315 130 319 C 153 323 155 352 146 375 Q 139 390 123 393 Q 125 399 117 409 C 94 443 94 472 111 495 C 129 519 167 527 198 527 C 241 528 276 515 292 492 C 309 466 299 435 283 409 Q 275 399 277 393 C 254 390 243 359 250 335 Q 255 321 270 319 Q 265 315 268 307 C 280 280 280 259 270 243 C 259 224 237 215 204 215"
+              },
+              {
+                "type": "path",
+                "paint": "highlight",
+                "d": "M 129 269 C 129 246 144 230 161 225 C 144 236 136 248 129 269 Z M 109 463 C 107 448 114 429 124 418 C 117 432 111 451 109 463 Z"
+              }
+            ]
+          },
+          {
+            "id": "neck",
+            "name": "Neck",
+            "tone": "warm",
+            "pigment": "#AD642F",
+            "selectable": true,
+            "about": "The neck extends from the body to the carved scroll.",
+            "quote": "At the far end of the neck",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 187 103 L 213 103 L 218 206 Q 218 214 224 218 L 222 228 L 178 228 L 176 218 Q 182 214 182 206 Z"
+              }
+            ]
+          },
+          {
+            "id": "pegs",
+            "name": "Pegs",
+            "tone": "neutral",
+            "pigment": "#372E2A",
+            "selectable": true,
+            "about": "The strings reach the pegs beyond the fingerboard.",
+            "quote": "along a dark fingerboard to the pegs",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 181 66 Q 171 72 166 65 Q 160 57 169 54 Q 176 52 181 60 L 198 60 L 198 65 Z M 218 73 Q 226 65 233 69 Q 240 75 231 81 Q 225 85 218 79 L 201 79 L 201 74 Z M 181 87 Q 173 78 166 83 Q 160 90 169 95 Q 175 98 181 92 L 198 92 L 198 87 Z M 218 98 Q 226 90 233 95 Q 240 103 230 107 Q 223 110 218 104 L 201 104 L 201 98 Z"
+              }
+            ]
+          },
+          {
+            "id": "pegbox",
+            "name": "Pegbox",
+            "tone": "warm",
+            "pigment": "#A45629",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 184 50 Q 200 44 216 50 L 213 113 L 187 113 Z"
+              },
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 190 57 L 210 57 L 208 106 L 192 106 Z"
+              },
+              {
+                "type": "path",
+                "paint": "bold",
+                "d": "M 190 63 L 210 63 M 191 76 L 209 76 M 191 90 L 209 90 M 192 101 L 208 101"
+              }
+            ]
+          },
+          {
+            "id": "scroll",
+            "name": "Carved scroll",
+            "tone": "warm",
+            "pigment": "#AE602E",
+            "selectable": true,
+            "about": "The wood at the far end of the neck curls into a spiral.",
+            "quote": "the carved scroll curls into a spiral",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 185 60 Q 186 55 182 49 C 173 41 176 26 187 20 C 201 12 217 18 221 30 C 225 42 219 53 208 55 Q 201 56 200 61 Q 191 64 185 60 Z"
+              },
+              {
+                "type": "path",
+                "paint": "bold",
+                "d": "M 186 56 C 187 50 178 43 182 32 C 185 22 197 18 207 23 C 218 28 218 42 209 47 C 199 53 187 46 189 36 C 190 29 199 26 205 31 C 210 36 206 42 201 42 Q 195 42 197 36"
+              }
+            ]
+          },
+          {
+            "id": "fingerboard",
+            "name": "Dark fingerboard",
+            "tone": "neutral",
+            "pigment": "#342D2B",
+            "selectable": true,
+            "about": "The four strings follow the dark fingerboard on their way to the pegs.",
+            "quote": "along a dark fingerboard",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 189 109 L 211 109 L 221 313 Q 201 319 179 314 Z"
+              },
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 190 109 L 210 109 L 219 310 Q 200 315 181 311 Z"
+              },
+              {
+                "type": "path",
+                "paint": "thin",
+                "d": "M 189 111 Q 200 113 211 111"
+              }
+            ]
+          },
+          {
+            "id": "tailpiece",
+            "name": "Tailpiece",
+            "tone": "neutral",
+            "pigment": "#392E29",
+            "selectable": true,
+            "about": "At the lower bout, the four strings start at the broad end of the tailpiece.",
+            "quote": "Four strings run from the tailpiece",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "bold",
+                "d": "M 196 512 L 194 529 Q 200 532 206 529 L 204 512"
+              },
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 177 425 Q 200 418 223 425 C 222 443 211 464 209 477 Q 207 492 208 512 Q 201 517 192 512 Q 193 492 191 477 C 189 463 178 444 177 425 Z"
+              },
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 220 427 Q 217 443 208 464 Q 202 481 204 512 L 208 512 Q 206 484 212 465 Q 222 440 223 425 Z"
+              }
+            ]
+          },
+          {
+            "id": "bridge",
+            "name": "Raised bridge",
+            "tone": "warm",
+            "pigment": "#DCAC71",
+            "selectable": true,
+            "about": "The bridge stands between the sound holes, supporting the strings above the body.",
+            "quote": "the raised bridge",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 170 357 Q 200 346 230 357 L 227 366 Q 220 366 222 372 L 226 378 L 210 378 L 210 374 Q 200 364 190 374 L 190 378 L 174 378 L 179 371 Q 180 366 173 366 Z"
+              },
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 170 354 Q 199 344 230 354 L 228 361 Q 219 359 219 365 Q 220 370 225 373 L 225 375 L 211 375 L 212 371 Q 200 359 188 371 L 189 375 L 175 375 L 175 373 Q 182 368 181 364 Q 180 359 172 361 Z"
+              },
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 196 355 Q 197 352 200 355 Q 203 352 204 355 Q 204 358 200 361 Q 196 358 196 355 Z"
+              }
+            ]
+          },
+          {
+            "id": "strings",
+            "name": "Four strings",
+            "tone": "neutral",
+            "pigment": "#D4BF9A",
+            "selectable": true,
+            "about": "Trace each string from the tailpiece across the bridge and along the fingerboard to a peg.",
+            "quote": "Four strings run from the tailpiece over the bridge, then along a dark fingerboard to the pegs.",
+            "shapes": [
+              {
+                "type": "polyline",
+                "paint": "outline",
+                "strokeWidth": 1.7,
+                "points": [
+                  [
+                    185,
+                    429
+                  ],
+                  [
+                    184,
+                    351
+                  ],
+                  [
+                    192,
+                    110
+                  ],
+                  [
+                    193,
+                    90
+                  ]
+                ]
+              },
+              {
+                "type": "polyline",
+                "paint": "outline",
+                "strokeWidth": 1.7,
+                "points": [
+                  [
+                    195,
+                    427
+                  ],
+                  [
+                    195,
+                    349
+                  ],
+                  [
+                    197,
+                    110
+                  ],
+                  [
+                    197,
+                    63
+                  ]
+                ]
+              },
+              {
+                "type": "polyline",
+                "paint": "outline",
+                "strokeWidth": 1.7,
+                "points": [
+                  [
+                    205,
+                    427
+                  ],
+                  [
+                    205,
+                    349
+                  ],
+                  [
+                    203,
+                    110
+                  ],
+                  [
+                    204,
+                    76
+                  ]
+                ]
+              },
+              {
+                "type": "polyline",
+                "paint": "outline",
+                "strokeWidth": 1.7,
+                "points": [
+                  [
+                    215,
+                    429
+                  ],
+                  [
+                    216,
+                    351
+                  ],
+                  [
+                    208,
+                    110
+                  ],
+                  [
+                    207,
+                    101
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,883 @@
+{
+  "request": {
+    "source": "A dry poppy capsule stands upright at the tip of a slender, curved stem. Its round seed chamber is capped by a flat, scalloped crown with spokes radiating from the centre. Directly beneath the crown is a ring of small open pores. When the wind tips the stem, loose seeds spill through the pores.",
+    "guidance": "",
+    "format": "explainer",
+    "drawing": true
+  },
+  "baseline": {
+    "version": 1,
+    "format": "explainer",
+    "title": "How seeds leave a dry poppy capsule",
+    "summary": "Look just beneath the scalloped crown. Tip the stem to follow the seeds through the open pores.",
+    "blocks": [
+      {
+        "kind": "illustration",
+        "view": "portrait",
+        "passage": "A dry poppy capsule stands upright at the tip of a slender, curved stem. Its round seed chamber is capped by a flat, scalloped crown with spokes radiating from the centre. Directly beneath the crown is a ring of small open pores. When the wind tips the stem, loose seeds spill through the pores.",
+        "parts": [
+          {
+            "id": "stem",
+            "name": "Curved stem",
+            "tone": "warm",
+            "selectable": true,
+            "about": "The dry capsule stands upright at the tip of this slender stem.",
+            "quote": "at the tip of a slender, curved stem",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 91 504 C 91 463 113 429 124 394 C 137 354 135 312 130 271 Q 135 266 139 272 C 144 318 143 359 129 397 C 116 435 97 464 97 504 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 134 282 Q 143 344 129 385",
+                "paint": "thin"
+              }
+            ]
+          },
+          {
+            "id": "chamber",
+            "name": "Round seed chamber",
+            "tone": "warm",
+            "selectable": true,
+            "about": "The round chamber holds loose seeds. The crown caps its upper end.",
+            "quote": "Its round seed chamber is capped by a flat, scalloped crown",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 75 119 Q 81 134 69 149 C 49 172 47 202 57 226 C 66 250 91 265 115 270 Q 127 273 130 281 Q 135 285 141 280 Q 142 273 156 269 C 184 262 209 243 216 215 C 224 186 216 163 201 145 Q 191 134 195 119 Q 136 133 75 119 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 193 142 C 217 178 218 217 190 246 Q 173 263 144 271 C 170 254 185 237 193 208 Q 203 173 185 145 Z",
+                "paint": "soft"
+              },
+              {
+                "type": "path",
+                "d": "M 84 149 C 62 181 63 217 86 243 M 100 152 C 83 194 91 238 115 259 M 147 156 C 155 197 152 240 140 264 M 177 149 C 193 182 184 231 162 254",
+                "paint": "thin"
+              },
+              {
+                "type": "path",
+                "d": "M 73 144 Q 95 153 132 154 Q 171 155 199 143",
+                "paint": "thin"
+              }
+            ]
+          },
+          {
+            "id": "pores",
+            "name": "Ring of open pores",
+            "tone": "accent",
+            "selectable": true,
+            "about": "These small openings form a ring directly beneath the crown. Loose seeds spill through them when the stem tips.",
+            "quote": "Directly beneath the crown is a ring of small open pores.",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 124 134 Q 132 136 142 134 L 140 142 Q 133 146 126 142 Z",
+                "paint": "solid"
+              },
+              {
+                "type": "path",
+                "d": "M 78 124 L 85 127 L 85 134 Q 79 134 78 130 Z M 96 130 Q 104 133 111 133 L 109 141 Q 102 142 97 137 Z M 156 133 Q 165 132 171 130 L 170 138 Q 165 142 157 141 Z M 182 128 L 193 124 L 192 132 Q 187 136 182 135 Z",
+                "paint": "solid"
+              }
+            ]
+          },
+          {
+            "id": "crown",
+            "name": "Scalloped crown",
+            "tone": "warm",
+            "selectable": true,
+            "about": "Spokes run from the centre of the flat crown to its scalloped edge.",
+            "quote": "a flat, scalloped crown with spokes radiating from the centre",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 62 113 Q 69 111 72 105 Q 82 106 88 101 Q 99 104 106 98 Q 118 102 128 97 Q 139 101 148 97 Q 158 103 168 100 Q 174 106 185 104 Q 189 111 202 111 Q 200 117 207 120 Q 195 121 191 126 Q 179 124 171 130 Q 160 127 148 133 Q 137 129 124 133 Q 113 127 101 129 Q 94 123 82 125 Q 77 119 65 119 Q 69 115 62 113 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 135 113 Q 107 111 72 105 M 135 113 L 89 102 M 135 113 L 107 99 M 135 113 L 128 98 M 135 113 L 149 98 M 135 113 L 167 101 M 135 113 L 185 105 M 135 113 Q 171 110 201 112 M 135 113 Q 167 114 204 120 M 135 113 Q 167 117 190 125 M 135 113 Q 156 121 171 129 M 135 113 L 148 132 M 135 113 L 124 132 M 135 113 Q 117 122 101 128 M 135 113 Q 104 117 82 124 M 135 113 L 67 119 M 135 113 L 64 113",
+                "paint": "thin"
+              },
+              {
+                "type": "ellipse",
+                "cx": 135,
+                "cy": 113,
+                "rx": 6,
+                "ry": 2.5,
+                "paint": "fill"
+              }
+            ]
+          },
+          {
+            "id": "seed",
+            "name": "Loose seed",
+            "tone": "accent",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 188 128 Q 192 127 193 130 Q 194 133 190 134 Q 187 134 188 131 Q 186 130 188 128 Z",
+                "paint": "solid"
+              }
+            ]
+          },
+          {
+            "id": "next-seed",
+            "name": "Loose seed",
+            "tone": "accent",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "ellipse",
+                "cx": 190,
+                "cy": 131,
+                "rx": 3.4,
+                "ry": 2.5,
+                "paint": "solid"
+              }
+            ]
+          },
+          {
+            "id": "last-seed",
+            "name": "Loose seed",
+            "tone": "accent",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 188 129 Q 191 127 193 130 Q 194 133 190 134 Q 187 133 188 129 Z",
+                "paint": "solid"
+              }
+            ]
+          }
+        ],
+        "handles": [
+          {
+            "label": "Tip the stem",
+            "ends": [
+              "Upright",
+              "Wind-tipped"
+            ],
+            "initial": 0,
+            "quote": "When the wind tips the stem, loose seeds spill through the pores.",
+            "track": {
+              "from": [
+                142,
+                287
+              ],
+              "pivot": [
+                94,
+                504
+              ],
+              "turn": 24
+            },
+            "effects": [
+              {
+                "parts": [
+                  "stem",
+                  "chamber",
+                  "pores",
+                  "crown",
+                  "seed",
+                  "next-seed",
+                  "last-seed"
+                ],
+                "pivot": [
+                  94,
+                  504
+                ],
+                "turn": 24
+              }
+            ]
+          }
+        ],
+        "animation": {
+          "label": "Watch the seeds spill",
+          "quote": "When the wind tips the stem, loose seeds spill through the pores.",
+          "duration": 4,
+          "loop": false,
+          "tracks": [
+            {
+              "handle": 0,
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1.8,
+                  1
+                ],
+                [
+                  4,
+                  1
+                ]
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1.8,
+                  0
+                ],
+                [
+                  2.25,
+                  0.28
+                ],
+                [
+                  3,
+                  0.7
+                ],
+                [
+                  4,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "seed"
+                  ],
+                  "move": [
+                    40,
+                    0
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1.8,
+                  0
+                ],
+                [
+                  2.25,
+                  0.04
+                ],
+                [
+                  3,
+                  0.33
+                ],
+                [
+                  4,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "seed"
+                  ],
+                  "move": [
+                    0,
+                    184
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  2.25,
+                  0
+                ],
+                [
+                  2.9,
+                  0.5
+                ],
+                [
+                  4,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "next-seed"
+                  ],
+                  "move": [
+                    34,
+                    0
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  2.25,
+                  0
+                ],
+                [
+                  2.9,
+                  0.15
+                ],
+                [
+                  4,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "next-seed"
+                  ],
+                  "move": [
+                    0,
+                    105
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ],
+                [
+                  3.5,
+                  0.55
+                ],
+                [
+                  4,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "last-seed"
+                  ],
+                  "move": [
+                    21,
+                    0
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ],
+                [
+                  3.5,
+                  0.25
+                ],
+                [
+                  4,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "last-seed"
+                  ],
+                  "move": [
+                    0,
+                    38
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "revised": {
+    "version": 1,
+    "format": "explainer",
+    "title": "How a dry poppy capsule spills its seeds",
+    "summary": "Watch the pores just beneath the crown as the wind tips the stem.",
+    "blocks": [
+      {
+        "kind": "illustration",
+        "view": "landscape",
+        "passage": "A dry poppy capsule stands upright at the tip of a slender, curved stem. Its round seed chamber is capped by a flat, scalloped crown with spokes radiating from the centre. Directly beneath the crown is a ring of small open pores. When the wind tips the stem, loose seeds spill through the pores.",
+        "parts": [
+          {
+            "id": "stem",
+            "name": "Curved stem",
+            "tone": "warm",
+            "pigment": "#AC945F",
+            "selectable": true,
+            "about": "The slender stem curves up to the base of the capsule. When it tips, the chamber and crown tip with it.",
+            "quote": "at the tip of a slender, curved stem",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 202 399 C 197 363 202 328 219 295 C 232 268 240 249 236 221 L 247 220 C 250 250 240 275 226 300 C 209 332 203 365 210 399 Z"
+              },
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 242 222 L 247 221 C 250 250 240 275 226 300 C 209 332 203 365 210 399 L 207 399 C 201 358 208 326 223 298 C 239 266 245 246 242 222 Z"
+              }
+            ]
+          },
+          {
+            "id": "chamber",
+            "name": "Round seed chamber",
+            "tone": "warm",
+            "pigment": "#C4A069",
+            "selectable": true,
+            "about": "The rounded chamber sits between the narrow stem and the crown. It holds the loose seeds.",
+            "quote": "Its round seed chamber",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 183 115 C 181 128 166 138 165 160 C 162 188 179 207 203 217 C 218 223 230 223 235 232 Q 240 238 248 232 C 253 225 267 222 279 215 C 306 202 320 182 317 158 C 316 138 302 126 301 115 Q 245 130 183 115 Z"
+              },
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 295 119 L 301 115 C 302 126 316 138 317 158 C 320 182 306 202 279 215 C 267 222 253 225 248 232 Q 240 238 235 232 Q 232 228 228 226 C 256 219 276 205 287 184 C 299 162 302 144 295 119 Z"
+              },
+              {
+                "type": "path",
+                "paint": "highlight",
+                "d": "M 188 135 C 175 150 174 172 183 186 Q 187 192 191 192 C 184 171 186 151 194 134 Q 193 130 188 135 Z"
+              },
+              {
+                "type": "path",
+                "paint": "thin",
+                "strokeWidth": 0.8,
+                "d": "M 211 137 C 200 168 205 199 224 215 M 268 140 C 273 164 267 196 250 216"
+              }
+            ]
+          },
+          {
+            "id": "recess",
+            "name": "Interior behind the openings",
+            "tone": "ground",
+            "pigment": "#574439",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 183 98 Q 239 110 300 98 L 300 118 Q 243 137 183 117 Z"
+              }
+            ]
+          },
+          {
+            "id": "pores",
+            "name": "Ring of open pores",
+            "tone": "warm",
+            "pigment": "#BB9763",
+            "selectable": true,
+            "about": "Small openings circle the chamber directly under the crown. A tipped capsule spills seeds through these openings.",
+            "quote": "a ring of small open pores",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "fillRule": "evenodd",
+                "d": "M 181 94 Q 240 108 302 94 L 302 118 C 286 132 206 137 181 119 Z M 184 105 Q 188 103 190 110 L 191 117 Q 187 117 184 114 Z M 198 111 Q 203 106 208 114 L 209 122 Q 202 122 198 119 Z M 222 115 Q 228 108 235 116 L 235 125 Q 228 126 222 124 Z M 250 116 Q 256 108 263 114 L 262 124 Q 255 126 249 125 Z M 276 112 Q 282 104 287 110 L 285 119 Q 280 122 275 122 Z M 294 106 Q 298 100 301 103 L 300 114 Q 297 117 293 117 Z"
+              }
+            ]
+          },
+          {
+            "id": "crown",
+            "name": "Scalloped crown and spokes",
+            "tone": "warm",
+            "pigment": "#B18B59",
+            "selectable": true,
+            "about": "The crown forms a flat cap above the pores. Its spokes run from a common centre to the scalloped edge.",
+            "quote": "a flat, scalloped crown with spokes radiating from the centre",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "shadow",
+                "d": "M 166 84 Q 176 74 188 77 Q 197 67 212 72 Q 225 62 238 68 Q 254 62 266 70 Q 284 67 292 77 Q 309 75 315 85 L 315 90 Q 311 97 297 98 Q 288 106 272 103 Q 256 112 240 106 Q 224 112 207 104 Q 188 106 180 97 Q 168 95 166 89 Z"
+              },
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 166 84 Q 175 74 188 76 Q 197 67 212 71 Q 225 61 238 67 Q 254 62 266 69 Q 284 66 292 75 Q 309 74 315 85 Q 311 93 296 94 Q 288 102 271 99 Q 256 108 240 102 Q 224 108 208 100 Q 189 102 181 93 Q 169 92 166 84 Z"
+              },
+              {
+                "type": "path",
+                "paint": "thin",
+                "strokeWidth": 1.8,
+                "d": "M 241 84 Q 203 85 168 84 M 241 84 Q 211 80 190 76 M 241 84 Q 225 77 213 71 M 241 84 L 238 67 M 241 84 Q 254 77 266 69 M 241 84 Q 272 79 292 75 M 241 84 Q 280 86 313 85 M 241 84 Q 270 89 296 94 M 241 84 Q 260 93 271 99 M 241 84 L 240 102 M 241 84 Q 220 92 208 100 M 241 84 Q 206 88 181 93"
+              },
+              {
+                "type": "ellipse",
+                "cx": 241,
+                "cy": 84,
+                "rx": 5,
+                "ry": 2.8,
+                "paint": "shadow"
+              }
+            ]
+          },
+          {
+            "id": "leading-seed",
+            "name": "Loose seeds",
+            "tone": "ground",
+            "pigment": "#493F3D",
+            "selectable": true,
+            "about": "As the stem tips, loose seeds pass through a pore and fall away from the capsule.",
+            "quote": "loose seeds spill through the pores",
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 453 231 Q 453 228 457 229 C 462 230 462 235 458 236 Q 454 237 454 234 Q 456 232 453 231 Z"
+              }
+            ]
+          },
+          {
+            "id": "second-seed",
+            "name": "Following seed",
+            "tone": "ground",
+            "pigment": "#493F3D",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 454 231 Q 457 227 460 231 Q 462 235 458 236 Q 455 237 453 234 Q 456 234 454 231 Z"
+              }
+            ]
+          },
+          {
+            "id": "last-seed",
+            "name": "Emerging seed",
+            "tone": "ground",
+            "pigment": "#493F3D",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "paint": "body",
+                "d": "M 453 231 C 453 227 459 229 460 233 Q 461 237 457 236 Q 453 236 454 233 Z"
+              }
+            ]
+          }
+        ],
+        "animation": {
+          "label": "Tip the stem and spill the seeds",
+          "quote": "When the wind tips the stem, loose seeds spill through the pores.",
+          "duration": 5,
+          "loop": false,
+          "tracks": [
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.18
+                ],
+                [
+                  1.8,
+                  0.8
+                ],
+                [
+                  2.3,
+                  1
+                ],
+                [
+                  5,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "stem",
+                    "chamber",
+                    "recess",
+                    "pores",
+                    "crown"
+                  ],
+                  "pivot": [
+                    206,
+                    399
+                  ],
+                  "turn": 38
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  2.3,
+                  0
+                ],
+                [
+                  2.4,
+                  1
+                ],
+                [
+                  5,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "leading-seed"
+                  ],
+                  "opacity": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ],
+                [
+                  3.1,
+                  1
+                ],
+                [
+                  5,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "second-seed"
+                  ],
+                  "opacity": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  3.75,
+                  0
+                ],
+                [
+                  3.85,
+                  1
+                ],
+                [
+                  5,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "last-seed"
+                  ],
+                  "opacity": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  2.3,
+                  0
+                ],
+                [
+                  5,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "leading-seed"
+                  ],
+                  "move": [
+                    101,
+                    70
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ],
+                [
+                  5,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "second-seed"
+                  ],
+                  "move": [
+                    68,
+                    39
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  3.75,
+                  0
+                ],
+                [
+                  5,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "last-seed"
+                  ],
+                  "move": [
+                    38,
+                    18
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0
+                ],
+                [
+                  3,
+                  0.04
+                ],
+                [
+                  3.75,
+                  0.18
+                ],
+                [
+                  4.4,
+                  0.48
+                ],
+                [
+                  5,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "leading-seed"
+                  ],
+                  "move": [
+                    0,
+                    69
+                  ]
+                },
+                {
+                  "parts": [
+                    "second-seed"
+                  ],
+                  "move": [
+                    0,
+                    38
+                  ]
+                },
+                {
+                  "parts": [
+                    "last-seed"
+                  ],
+                  "move": [
+                    0,
+                    13
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

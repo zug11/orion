@@ -3,6 +3,7 @@ import type { ArtifactMotion, MotionDrawing, MotionPhase } from "../lib/artifact
 import { phaseAt, sampleMotion } from "../lib/artifactMotion";
 import { formatArtifactQuantity } from "../lib/visualArtifactQuantity";
 import "./ArtifactMotionView.css";
+import { DrawingShapeView, drawingBodyFill, drawingPigmentStyle } from "./DrawingShapeView";
 import { useArtifactPlayback } from "./useArtifactPlayback";
 
 function readout(position: number, unit: string) {
@@ -13,16 +14,29 @@ function readout(position: number, unit: string) {
 
 function Diagram({ view, position }: { view: MotionDrawing; position: number }) {
   return (
-    <svg className="artifact-motion__diagram" viewBox="0 0 240 160" role="img" aria-label={view.label}>
+    <svg className="artifact-motion__diagram" viewBox="0 0 240 160" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={view.label}>
       {view.marks.map((mark, i) => {
         const state = mark.motion && sampleMotion(mark.motion, position);
         const [px, py] = mark.pivot ?? [0, 0];
-        return (
-          <path key={i} d={mark.d} data-tone={mark.tone}
-            fill={mark.filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={mark.strokeWidth ?? 1.8} fillOpacity={mark.fillOpacity}
-            opacity={state?.opacity} strokeLinecap="round" strokeLinejoin="round"
-            transform={state ? `translate(${state.x + px} ${state.y + py}) rotate(${state.angle}) scale(${state.scaleX} ${state.scaleY}) translate(${-px} ${-py})` : undefined}/>
-        );
+        const pose = {
+          opacity: state?.opacity,
+          transform: state ? `translate(${state.x + px} ${state.y + py}) rotate(${state.angle}) scale(${state.scaleX} ${state.scaleY}) translate(${-px} ${-py})` : undefined,
+        };
+        const material = (mark.details || mark.pigment) && mark.fillOpacity === undefined ? drawingBodyFill : "currentColor";
+        const ink = drawingPigmentStyle(mark.pigment);
+        const path = {
+          d: mark.d,
+          fill: mark.filled ? material : "none",
+          fillRule: mark.fillRule,
+          fillOpacity: mark.fillOpacity,
+          stroke: "currentColor",
+          strokeWidth: mark.strokeWidth ?? (mark.details ? 0.8 : 1.8),
+        };
+        if (!mark.details) return <path key={i} data-tone={mark.tone} style={ink} {...path} {...pose}/>;
+        return <g key={i} data-tone={mark.tone} style={ink} {...pose}>
+          <path {...path}/>
+          {mark.details.map((shape, index) => <DrawingShapeView key={index} shape={shape} penScale={.45}/>)}
+        </g>;
       })}
     </svg>
   );

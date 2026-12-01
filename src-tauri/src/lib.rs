@@ -3921,6 +3921,40 @@ fn visual_artifact_input(raw: &str) -> Result<Value, String> {
     Ok(packet)
 }
 
+fn visual_artifact_instructions(packet: &Value, review: bool) -> String {
+    let brief = include_str!("../../src/lib/visualDrawingBrief.txt");
+    let shapes = include_str!("../../src/lib/visualDrawingShapes.txt");
+    let illustration = include_str!("../../src/lib/artifactIllustrationInstructions.txt");
+    let motion = include_str!("../../src/lib/visualMotionInstructions.txt");
+    if packet["readSelection"] == true {
+        include_str!("../../src/lib/visualSelectionReaderInstructions.txt").to_owned()
+    } else if review {
+        [
+            include_str!("../../src/lib/visualReviewInstructions.txt"),
+            shapes,
+        ]
+        .join("\n")
+    } else if packet["drawing"] == true {
+        [brief, illustration, shapes].join("\n")
+    } else if matches!(packet["format"].as_str(), Some("cycle" | "linkedViews"))
+        && packet["guidance"]
+            .as_str()
+            .is_some_and(|s| s.trim().is_empty())
+    {
+        [brief, motion, shapes].join("\n")
+    } else {
+        [
+            include_str!("../../src/lib/visualArtifactInstructions.txt"),
+            illustration,
+            motion,
+            shapes,
+            include_str!("../../src/lib/visualArtifactCalculatorInstructions.txt"),
+            include_str!("../../src/lib/deferredDrawingInstructions.txt"),
+        ]
+        .join("\n")
+    }
+}
+
 #[tauri::command]
 async fn chat(
     window: tauri::WebviewWindow,
@@ -4035,25 +4069,8 @@ async fn chat(
     if read_selection && visual_deltas.is_some() {
         return Err("Only a generated visual can be streamed.".into());
     }
-    let mut provider_instructions = if read_selection {
-        include_str!("../../src/lib/visualSelectionReaderInstructions.txt").to_owned()
-    } else if request.visual_review.is_some() {
-        include_str!("../../src/lib/visualReviewInstructions.txt").to_owned()
-    } else if visual {
-        [
-            include_str!("../../src/lib/visualArtifactInstructions.txt"),
-            include_str!("../../src/lib/artifactIllustrationInstructions.txt"),
-            include_str!("../../src/lib/visualArtifactCalculatorInstructions.txt"),
-            if visual_input
-                .as_ref()
-                .is_some_and(|packet| packet["drawing"] != true)
-            {
-                include_str!("../../src/lib/deferredDrawingInstructions.txt")
-            } else {
-                ""
-            },
-        ]
-        .join("\n")
+    let mut provider_instructions = if let Some(packet) = &visual_input {
+        visual_artifact_instructions(packet, request.visual_review.is_some())
     } else if synthesis {
         voice_synthesis::protocol()["instructions"]
             .as_str()
@@ -5381,6 +5398,32 @@ pub fn run() {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn visual_provider_instructions_follow_the_drawing_job() {
+        let illustration = json!({"format": "explainer", "guidance": "", "drawing": true});
+        let still = visual_artifact_instructions(&illustration, false);
+        assert!(still.contains("selectable") && still.contains("256 commands"));
+        assert!(!still.contains("periodicPayment") && !still.contains("drawingRequest"));
+        let review = visual_artifact_instructions(&illustration, true);
+        assert!(review.contains("drawingToReview") && review.contains("evenodd"));
+        for format in ["cycle", "linkedViews"] {
+            let motion =
+                visual_artifact_instructions(&json!({"format":format,"guidance":""}), false);
+            assert!(
+                motion.contains("entire group shares its pivot")
+                    && !motion.contains("periodicPayment")
+            );
+            let mixed = visual_artifact_instructions(
+                &json!({"format":format,"guidance":"Include a calculator."}),
+                false,
+            );
+            assert!(
+                mixed.contains("entire group shares its pivot")
+                    && mixed.contains("periodicPayment")
+            );
+        }
+    }
 
     #[test]
     fn visual_artifact_input_only_accepts_selected_text_and_bounded_guidance() {

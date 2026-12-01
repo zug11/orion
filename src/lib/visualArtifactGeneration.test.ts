@@ -139,6 +139,30 @@ describe("Visualise through the saved connection", () => {
     expect(body.text?.format.schema.required ?? body.output_config.format.schema.required).toEqual(["reply"]);
     expect(JSON.parse(body.input ?? body.messages[0].content)).toEqual({ source, format: "auto", guidance: "Show the weekend." });
   });
+  it.each([model, "claude-sonnet-5"])("sends %s the drawing vocabulary appropriate to its job", async selectedModel => {
+    const transport = mockReply(JSON.stringify(artifact));
+    const instructionsFor = async (format: string, guidance: string, drawing?: true) => {
+      const request: ChatRequest = { mode: "visual-artifact", model: selectedModel, workspaceName: "", notes: [], sources: [],
+        concepts: [], history: [], allowNoteActions: false, prompt: JSON.stringify({source, format, guidance, drawing}) };
+      await chatWithOrion(request);
+      const body = JSON.parse(transport.mock.calls[transport.mock.calls.length - 1][1]!.body as string);
+      return (body.instructions ?? body.system) as string;
+    };
+    const still = await instructionsFor("explainer", "", true);
+    expect(still).toContain('paint:"body"');
+    expect(still).toContain('pigment:"#RRGGBB"');
+    expect(still).toContain("selectable");
+    expect(still).not.toContain("drawingRequest");
+    expect(still).not.toContain("periodicPayment");
+    const cycle = await instructionsFor("cycle", "");
+    expect(cycle).toContain("entire group shares its pivot");
+    expect(cycle).toContain('fillRule:"evenodd"');
+    expect(cycle).not.toContain("periodicPayment");
+    const mixed = await instructionsFor("linkedViews", "Also show the working in a calculator.");
+    expect(mixed).toContain("entire group shares its pivot");
+    expect(mixed).toContain("periodicPayment");
+  });
+
   it("rejects an undefined volatility endpoint before insertion and still opens the saved v1 calculator", async () => {
     const calculator: VisualArtifact = { version: 1, format: "calculator", title: "Volatility sizing", blocks: [{
       kind: "calculator",

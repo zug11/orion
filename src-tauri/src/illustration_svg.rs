@@ -74,6 +74,7 @@ fn element(e: &BytesStart<'_>, root: bool) -> Result<(), String> {
                     && value[10..value.len() - 1].bytes().all(|c| {
                         c.is_ascii_digit() || c.is_ascii_whitespace() || b"eE.,-+".contains(&c)
                     }) => {}
+            b"fill-rule" if matches!(value, "evenodd" | "nonzero") => {}
             b"stroke-linecap" if matches!(value, "butt" | "round" | "square") => {}
             b"stroke-linejoin" if matches!(value, "miter" | "round" | "bevel") => {}
             b"vector-effect" if value == "non-scaling-stroke" => {}
@@ -166,7 +167,7 @@ mod tests {
     use super::*;
     #[test]
     fn accepts_illustration_geometry_and_escaped_titles() {
-        assert!(validate(r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>A &amp; B</title><g transform="translate(0 1)"><path d="M1 2 L4 5" fill="none" stroke="#ff00eeff"/></g></svg>"##).is_ok());
+        assert!(validate(r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>A &amp; B</title><g transform="translate(0 1)"><path d="M1 2 L4 5" fill="none" fill-rule="evenodd" stroke="#ff00eeff"/></g></svg>"##).is_ok());
     }
     #[test]
     fn accepts_only_one_finite_six_number_pose_matrix() {
@@ -189,6 +190,7 @@ mod tests {
             "<image/>",
             "<use href='https://example.org'/>",
             "<path fill='url(x)'/>",
+            "<path fill-rule='url(x)'/>",
             "<g onclick='f()'/>",
             "<foreignObject/>",
             "<style/>",

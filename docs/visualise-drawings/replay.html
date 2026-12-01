@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orion drawing comparisons</title>
+  <link rel="stylesheet" href="../../src/App.css">
+  <style>
+    html[data-theme], html[data-theme] body { height: auto; min-width: 0; min-height: 100%; overflow: visible; }
+    body { padding: clamp(12px, 3vw, 36px); }
+    main { max-width: 1440px; margin: auto; }
+    header { display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
+    main > section { margin: 2rem 0; }
+    .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .comparison > div { min-width: 0; }
+    .edition { font: 600 .9rem var(--ui-font); color: var(--text-soft); }
+    details.passage { margin-bottom: 1rem; max-width: 75ch; }
+    @media (max-width: 760px) { .comparison { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Orion drawing comparisons</h1>
+      <label><input id="light-theme" type="checkbox"> Light theme</label>
+    </header>
+  </main>
+  <script type="module">
+    import { viewerScript, viewerStyles } from "virtual:orion-visualisation-export";
+    import { visualArtifactMarker } from "../../src/lib/visualArtifactMarkdown.ts";
+    import violin from "./examples/violin.json";
+    import poppy from "./examples/poppy.json";
+    import projector from "./examples/projector.json";
+
+    const theme = document.getElementById("light-theme");
+    theme.addEventListener("change", () => {
+      document.documentElement.dataset.theme = theme.checked ? "light" : "dark";
+    });
+
+    const main = document.querySelector("main");
+    for (const [name, example] of [["Violin", violin], ["Poppy capsule", poppy], ["Film projector", projector]]) {
+      const section = document.createElement("section");
+      const title = document.createElement("h2");
+      title.textContent = name;
+      const passage = document.createElement("details");
+      passage.className = "passage";
+      const summary = document.createElement("summary");
+      summary.textContent = "Source passage";
+      const text = document.createElement("p");
+      text.textContent = example.request.source;
+      passage.append(summary, text);
+      const pair = document.createElement("div");
+      pair.className = "comparison";
+      for (const [label, artifact] of [["0.6.8 document", example.baseline], ["Revised document", example.revised]]) {
+        const column = document.createElement("div");
+        const heading = document.createElement("h3");
+        heading.className = "edition";
+        heading.textContent = label;
+        const host = document.createElement("div");
+        host.dataset.orionArtifactViewer = visualArtifactMarker(artifact);
+        column.append(heading, host);
+        pair.append(column);
+      }
+      section.append(title, passage, pair);
+      main.append(section);
+    }
+    // Use the same bundled viewer and styles as a saved Orion HTML export.
+    const styles = document.createElement("style");
+    styles.textContent = viewerStyles;
+    document.head.append(styles);
+    const viewer = document.createElement("script");
+    viewer.textContent = viewerScript;
+    document.body.append(viewer);
+  </script>
+</body>
+</html>

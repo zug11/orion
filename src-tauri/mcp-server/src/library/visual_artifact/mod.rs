@@ -376,6 +376,7 @@ mod tests {
         for source in [
             include_str!("../../../../../src/lib/fixtures/mcpVisualArtifacts.json"),
             include_str!("../../../../../src/lib/fixtures/mcpVisualMotion.json"),
+            include_str!("../../../../../src/lib/fixtures/mcpVisualArtwork.json"),
             include_str!("../../../../../src/lib/fixtures/mcpVisualDrawingDynamics.json"),
             include_str!("../../../../../src/lib/fixtures/mcpVisualCompositions.json"),
             include_str!("../../../../../src/lib/fixtures/mcpVisualArgument.json"),

@@ -26,6 +26,7 @@ const attributes = [
   "stroke-dasharray",
   "stroke-opacity",
   "fill-opacity",
+  "fill-rule",
   "opacity",
   "vector-effect",
 ];

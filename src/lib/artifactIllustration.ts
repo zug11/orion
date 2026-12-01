@@ -10,6 +10,9 @@ export const DRAWING_PAINTS = [
   "fill",
   "solid",
   "surface",
+  "body",
+  "shadow",
+  "highlight",
   "bold",
   "heavy",
   "thin",
@@ -55,13 +58,13 @@ export type DrawingView = keyof typeof ILLUSTRATION_VIEWS;
 export type DrawingTone = (typeof DRAWING_TONES)[number];
 export type DrawingPaint = (typeof DRAWING_PAINTS)[number];
 export type DrawingPoint = [number, number];
-export type DrawingShape = { paint: DrawingPaint } & (
+export type DrawingShape = { paint: DrawingPaint; tone?: DrawingTone; strokeWidth?: number } & (
   | { type: "rect"; x: number; y: number; w: number; h: number; r?: number }
   | { type: "circle"; cx: number; cy: number; r: number }
   | { type: "ellipse"; cx: number; cy: number; rx: number; ry: number }
   | { type: "line"; x1: number; y1: number; x2: number; y2: number }
   | { type: "polygon" | "polyline"; points: DrawingPoint[] }
-  | { type: "path"; d: string }
+  | { type: "path"; d: string; fillRule?: "nonzero" | "evenodd" }
 );
 export interface DrawingIcon {
   name: DrawingGlyph;
@@ -73,6 +76,7 @@ export interface DrawingPart {
   id: string;
   name: string;
   tone: DrawingTone;
+  pigment?: string;
   selectable: boolean;
   about?: string;
   quote?: string;
@@ -173,12 +177,9 @@ export function readDrawingPath(d: string, size: readonly [number, number]): { o
     const m = token.exec(trimmed);
     if (!m) return invalid("Malformed illustration path.");
     if (m[1]) {
-      if (
-        (!group && m[1] !== "M") ||
-        (group && group.args.length !== limits[group.op].length) ||
-        groups.length >= 96
-      )
+      if ((!group && m[1] !== "M") || (group && group.args.length !== limits[group.op].length))
         return invalid("Incomplete illustration path.");
+      if (groups.length >= 256) return invalid("Use at most 256 commands in one drawing path.");
       group = { op: m[1], args: [] };
       groups.push(group);
     } else {
@@ -203,10 +204,22 @@ export function readDrawingPath(d: string, size: readonly [number, number]): { o
   return groups;
 }
 
-function drawingShape(raw: unknown, size: readonly [number, number]): DrawingShape {
-  const type = (raw as { type?: unknown } | null)?.type;
-  const props = (keys: string[]) => record(raw, ["type", "paint", ...keys]);
-  const paint = oneOf((raw as { paint?: unknown } | null)?.paint, DRAWING_PAINTS);
+export function parseDrawingPigment(value: unknown): string {
+  if (typeof value !== "string" || value.length !== 7 || !/^#[0-9a-f]{6}$/i.test(value))
+    return invalid("A drawing pigment must be a six-digit hex colour.");
+  return value;
+}
+
+export function parseDrawingShape(raw: unknown, size: readonly [number, number]): DrawingShape {
+  const item = raw as Record<string, unknown> | null;
+  const type = item?.type;
+  const props = (keys: string[]) => record(raw, ["type", "paint", "tone", "strokeWidth", ...keys]);
+  const paint = oneOf(item?.paint, DRAWING_PAINTS);
+  const style = {
+    paint,
+    ...(item?.tone === undefined ? {} : { tone: oneOf(item.tone, DRAWING_TONES) }),
+    ...(item?.strokeWidth === undefined ? {} : { strokeWidth: num(item.strokeWidth, 9, .25) }),
+  };
   const [width, height] = size;
   if (paint === "level" && type !== "rect") return invalid("Level fill needs a rectangle.");
   switch (type) {
@@ -216,7 +229,7 @@ function drawingShape(raw: unknown, size: readonly [number, number]): DrawingSha
         y = num(o.y, height);
       const w = positive(o.w, width - x),
         h = positive(o.h, height - y);
-      return { type, paint, x, y, w, h, ...(o.r === undefined ? {} : { r: num(o.r, Math.min(w, h) / 2) }) };
+      return { type, ...style, x, y, w, h, ...(o.r === undefined ? {} : { r: num(o.r, Math.min(w, h) / 2) }) };
     }
     case "circle":
     case "ellipse": {
@@ -226,14 +239,14 @@ function drawingShape(raw: unknown, size: readonly [number, number]): DrawingSha
       const mx = Math.min(cx, width - cx),
         my = Math.min(cy, height - cy);
       return type === "circle"
-        ? { type, paint, cx, cy, r: positive(o.r, Math.min(mx, my)) }
-        : { type, paint, cx, cy, rx: positive(o.rx, mx), ry: positive(o.ry, my) };
+        ? { type, ...style, cx, cy, r: positive(o.r, Math.min(mx, my)) }
+        : { type, ...style, cx, cy, rx: positive(o.rx, mx), ry: positive(o.ry, my) };
     }
     case "line": {
       const o = props(["x1", "y1", "x2", "y2"]);
       return {
         type,
-        paint,
+        ...style,
         x1: num(o.x1, width),
         y1: num(o.y1, height),
         x2: num(o.x2, width),
@@ -245,7 +258,7 @@ function drawingShape(raw: unknown, size: readonly [number, number]): DrawingSha
       const o = props(["points"]);
       return {
         type,
-        paint,
+        ...style,
         points: list(o.points, type === "polygon" ? 3 : 2, 80, (point) => {
           if (!Array.isArray(point) || point.length !== 2) return invalid("Expected a drawing point.");
           return [num(point[0], width), num(point[1], height)];
@@ -253,9 +266,10 @@ function drawingShape(raw: unknown, size: readonly [number, number]): DrawingSha
       };
     }
     case "path": {
-      const d = text(props(["d"]).d, 4000);
+      const o = props(["d", "fillRule"]);
+      const d = text(o.d, 4000);
       readDrawingPath(d, size);
-      return { type, paint, d };
+      return { type, ...style, d, ...(o.fillRule === undefined ? {} : { fillRule: oneOf(o.fillRule, ["nonzero", "evenodd"] as const) }) };
     }
     default:
       return invalid("Unknown drawing shape.");
@@ -273,13 +287,14 @@ export function parseArtifactIllustration(raw: unknown): ArtifactIllustration {
   const shapes = (value: unknown) =>
     list(value, 1, 60, (item) => {
       if (++shapeCount > 520) return invalid("Too many shapes in this illustration.");
-      return drawingShape(item, size);
+      return parseDrawingShape(item, size);
     });
   const parts = list(obj.parts, 1, 28, (value) => {
     const p = record(value, [
       "id",
       "name",
       "tone",
+      "pigment",
       "selectable",
       "about",
       "quote",
@@ -302,6 +317,7 @@ export function parseArtifactIllustration(raw: unknown): ArtifactIllustration {
       part.quote = text(p.quote, 400);
       if (!passage.includes(part.quote)) return invalid("A part's quote could not be found in its passage.");
     }
+    if (p.pigment !== undefined) part.pigment = parseDrawingPigment(p.pigment);
     if (p.shapes !== undefined) part.shapes = shapes(p.shapes);
     if (p.icon !== undefined) {
       const icon = record(p.icon, ["name", "x", "y", "size"]),

@@ -50,11 +50,20 @@ fn dynamics(id: &Value) -> (Value, Value) {
     (array(spec, 1, 4), animation)
 }
 
+pub(super) fn pigment_schema() -> Value {
+    json!({"type":"string","minLength":7,"maxLength":7,"pattern":"^#[a-fA-F0-9]{6}$","description":"Optional material colour for the depicted part. Orion derives theme-aware edges, shadows and highlights."})
+}
+
 pub(super) fn shape_definition() -> Value {
-    let paint = json!({"type":"string","enum":PAINTS});
+    let paint = json!({"type":"string","enum":PAINTS,"description":"Body, shadow and highlight are opaque shades of one material. Surface uses paper. Soft and fill are translucent."});
     let tag = |kind: &str, mut props: Value, keys: &[&str]| {
         props["type"] = json!({"const":kind});
         props["paint"] = paint.clone();
+        props["tone"] = json!({"type":"string","enum":TONES});
+        props["strokeWidth"] = json!({"type":"number","minimum":0.25,"maximum":9});
+        if kind == "path" {
+            props["fillRule"] = json!({"type":"string","enum":["nonzero","evenodd"]});
+        }
         let mut required = vec!["type", "paint"];
         required.extend_from_slice(keys);
         object(props, &required)
@@ -66,7 +75,7 @@ pub(super) fn shape_definition() -> Value {
         tag("ellipse",json!({"cx":coord(),"cy":coord(),"rx":positive(),"ry":positive()}),&["cx","cy","rx","ry"]),
         tag("line",json!({"x1":coord(),"y1":coord(),"x2":coord(),"y2":coord()}),&["x1","y1","x2","y2"]),
         tag("polygon",json!({"points":points(3)}),&["points"]),tag("polyline",json!({"points":points(2)}),&["points"]),
-        tag("path",json!({"d":{"type":"string","minLength":1,"maxLength":4000,"description":"Complete explicit absolute M/L/H/V/Q/C/A/Z commands, separated numbers; maximum 96 commands, bounded to the declared canvas."}}),&["d"])
+        tag("path",json!({"d":{"type":"string","minLength":1,"maxLength":4000,"description":"Up to 256 complete explicit absolute M/L/H/V/Q/C/A/Z commands with separated numbers, bounded to the declared canvas."}}),&["d"])
     ]})
 }
 pub(super) fn definition() -> Value {
@@ -78,7 +87,7 @@ pub(super) fn definition() -> Value {
         &["name", "x", "y", "size"],
     );
     let part = object(
-        json!({"id":id,"name":string(80),"tone":{"type":"string","enum":TONES},"selectable":flag,"about":string(600),"quote":string(400),"shapes":shapes,"icon":icon,"level":level(),"layer":{"type":"integer","minimum":-3,"maximum":3}}),
+        json!({"id":id,"name":string(80),"tone":{"type":"string","enum":TONES},"pigment":pigment_schema(),"selectable":flag,"about":string(600),"quote":string(400),"shapes":shapes,"icon":icon,"level":level(),"layer":{"type":"integer","minimum":-3,"maximum":3}}),
         &["id", "name", "tone", "selectable"],
     );
     let change = object(

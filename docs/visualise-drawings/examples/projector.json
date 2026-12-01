@@ -1,0 +1,1266 @@
+{
+  "request": {
+    "source": "A film projector moves a perforated film strip past a fixed gate one frame at a time. A claw enters a perforation and pulls the film down by one frame while the rotating shutter blocks the light. The claw withdraws and returns. While the film is still, the shutter opens and light passes through the frame and the projection lens. The cycle repeats.",
+    "guidance": "",
+    "format": "cycle"
+  },
+  "baseline": {
+    "version": 1,
+    "format": "cycle",
+    "title": "How a film projector advances and shows one frame",
+    "summary": "Watch the frame at the fixed gate: it moves while the shutter blocks the light and stays still while the light passes through.",
+    "blocks": [
+      {
+        "kind": "cycle",
+        "label": "Projector cycle",
+        "unit": "",
+        "period": 4,
+        "passage": "A film projector moves a perforated film strip past a fixed gate one frame at a time. A claw enters a perforation and pulls the film down by one frame while the rotating shutter blocks the light. The claw withdraws and returns. While the film is still, the shutter opens and light passes through the frame and the projection lens. The cycle repeats.",
+        "phases": [
+          {
+            "at": 0,
+            "label": "Engage",
+            "caption": "The claw enters a perforation at the edge of the strip.",
+            "quote": "A claw enters a perforation"
+          },
+          {
+            "at": 1,
+            "label": "Pull down",
+            "caption": "With the light blocked, the claw pulls the strip down by one frame. The gate stays in place.",
+            "quote": "pulls the film down by one frame while the rotating shutter blocks the light."
+          },
+          {
+            "at": 2,
+            "label": "Release and return",
+            "caption": "The claw clears the perforation and returns without pulling the strip back up.",
+            "quote": "The claw withdraws and returns."
+          },
+          {
+            "at": 3,
+            "label": "Project",
+            "caption": "The frame rests at the gate. The open shutter lets light pass through the frame and the projection lens before the cycle repeats.",
+            "quote": "While the film is still, the shutter opens and light passes through the frame and the projection lens."
+          }
+        ],
+        "views": [
+          {
+            "label": "Light path and claw at the fixed gate",
+            "marks": [
+              {
+                "d": "M 90 62 L 133 57 V 64 L 90 69 Z M 90 95 L 133 90 V 98 L 90 103 Z",
+                "tone": "ground",
+                "filled": true
+              },
+              {
+                "d": "M 96 15 L 129 11 V 145 L 96 149 Z",
+                "tone": "cool",
+                "filled": true,
+                "fillOpacity": 0.16
+              },
+              {
+                "d": "M 99 16 L 119 13 V 34 L 99 37 Z M 99 44 L 119 41 V 62 L 99 65 Z M 99 72 L 119 69 V 90 L 99 93 Z M 99 100 L 119 97 V 118 L 99 121 Z M 99 128 L 119 125 V 146 L 99 149 Z",
+                "tone": "cool",
+                "filled": true,
+                "fillOpacity": 0.18,
+                "strokeWidth": 0.85,
+                "motion": [
+                  {
+                    "at": 0
+                  },
+                  {
+                    "at": 1
+                  },
+                  {
+                    "at": 2,
+                    "y": 28
+                  },
+                  {
+                    "at": 3.999,
+                    "y": 28
+                  },
+                  {
+                    "at": 4
+                  }
+                ]
+              },
+              {
+                "d": "M 122 13 H 126 V 18 H 122 Z M 122 41 H 126 V 46 H 122 Z M 122 69 H 126 V 74 H 122 Z M 122 97 H 126 V 102 H 122 Z M 122 125 H 126 V 130 H 122 Z",
+                "tone": "neutral",
+                "filled": true,
+                "strokeWidth": 0.65,
+                "motion": [
+                  {
+                    "at": 0
+                  },
+                  {
+                    "at": 1
+                  },
+                  {
+                    "at": 2,
+                    "y": 28
+                  },
+                  {
+                    "at": 3.999,
+                    "y": 28
+                  },
+                  {
+                    "at": 4
+                  }
+                ]
+              },
+              {
+                "d": "M 6 77 H 57 V 85 H 6 Z",
+                "tone": "warm",
+                "filled": true,
+                "fillOpacity": 0.44,
+                "strokeWidth": 0.55
+              },
+              {
+                "d": "M 57 77 H 186 L 234 71 V 91 L 186 85 H 57 Z",
+                "tone": "warm",
+                "filled": true,
+                "fillOpacity": 0.44,
+                "strokeWidth": 0.55,
+                "motion": [
+                  {
+                    "at": 0,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 2.96,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 3,
+                    "opacity": 1
+                  },
+                  {
+                    "at": 3.86,
+                    "opacity": 1
+                  },
+                  {
+                    "at": 3.91,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 4,
+                    "opacity": 0
+                  }
+                ]
+              },
+              {
+                "d": "M 57 44 L 74 88 Q 57 96 40 88 Z",
+                "pivot": [
+                  57,
+                  44
+                ],
+                "tone": "neutral",
+                "filled": true,
+                "motion": [
+                  {
+                    "at": 0,
+                    "angle": -6
+                  },
+                  {
+                    "at": 2.7,
+                    "angle": 6
+                  },
+                  {
+                    "at": 3,
+                    "angle": 85
+                  },
+                  {
+                    "at": 3.85,
+                    "angle": 275
+                  },
+                  {
+                    "at": 4,
+                    "angle": 354
+                  }
+                ]
+              },
+              {
+                "d": "M 53 44 A 4 4 0 1 0 61 44 A 4 4 0 1 0 53 44 Z",
+                "tone": "ground",
+                "filled": true
+              },
+              {
+                "d": "M 124 70 H 137 L 140 62 H 155 V 69 H 145 L 141 74 H 124 Z",
+                "tone": "accent",
+                "filled": true,
+                "motion": [
+                  {
+                    "at": 0,
+                    "x": 11
+                  },
+                  {
+                    "at": 1
+                  },
+                  {
+                    "at": 2,
+                    "y": 28
+                  },
+                  {
+                    "at": 2.4,
+                    "x": 11,
+                    "y": 28
+                  },
+                  {
+                    "at": 3,
+                    "x": 11
+                  },
+                  {
+                    "at": 4,
+                    "x": 11
+                  }
+                ]
+              },
+              {
+                "d": "M 186 59 Q 173 81 186 103 Q 198 81 186 59 Z",
+                "tone": "cool",
+                "filled": true,
+                "fillOpacity": 0.32
+              },
+              {
+                "d": "M 178 58 H 193 V 62 H 178 Z M 178 100 H 193 V 104 H 178 Z",
+                "tone": "ground",
+                "filled": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "illustration",
+        "view": "landscape",
+        "passage": "A film projector moves a perforated film strip past a fixed gate one frame at a time. A claw enters a perforation and pulls the film down by one frame while the rotating shutter blocks the light. The claw withdraws and returns. While the film is still, the shutter opens and light passes through the frame and the projection lens. The cycle repeats.",
+        "parts": [
+          {
+            "id": "gate",
+            "name": "Fixed gate",
+            "tone": "neutral",
+            "selectable": true,
+            "about": "The gate stays in place as successive frames move past it.",
+            "quote": "past a fixed gate one frame at a time",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 223 105 L 374 76 L 387 82 L 387 302 L 235 332 L 223 326 Z M 263 176 L 263 238 L 351 221 L 351 159 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 223 105 L 235 111 L 387 82 M 235 111 V 332",
+                "paint": "thin"
+              },
+              {
+                "type": "path",
+                "d": "M 229 126 V 303 M 379 99 V 283",
+                "paint": "bold"
+              }
+            ]
+          },
+          {
+            "id": "incoming",
+            "name": "Incident light",
+            "tone": "warm",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 12 182 L 142 185 L 142 209 L 12 213 Z",
+                "paint": "soft"
+              },
+              {
+                "type": "line",
+                "x1": 12,
+                "y1": 197,
+                "x2": 142,
+                "y2": 197,
+                "paint": "bold"
+              }
+            ]
+          },
+          {
+            "id": "shutter",
+            "name": "Rotating shutter",
+            "tone": "neutral",
+            "selectable": true,
+            "about": "The shutter blocks light during the pull and opens while the film is still.",
+            "quote": "the rotating shutter blocks the light",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 142 115 L 244 115 A 102 102 0 0 1 40 115 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 239 122 A 97 97 0 0 1 45 122",
+                "paint": "thin"
+              },
+              {
+                "type": "path",
+                "d": "M 142 124 L 143 204 M 149 122 L 211 184",
+                "paint": "thin"
+              },
+              {
+                "type": "circle",
+                "cx": 142,
+                "cy": 115,
+                "r": 10,
+                "paint": "surface"
+              },
+              {
+                "type": "circle",
+                "cx": 142,
+                "cy": 115,
+                "r": 3,
+                "paint": "solid"
+              }
+            ]
+          },
+          {
+            "id": "approach",
+            "name": "Light to the frame",
+            "tone": "warm",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 142 185 L 307 174 L 307 226 L 142 209 Z",
+                "paint": "soft"
+              },
+              {
+                "type": "line",
+                "x1": 142,
+                "y1": 197,
+                "x2": 307,
+                "y2": 197,
+                "paint": "bold"
+              }
+            ]
+          },
+          {
+            "id": "strip",
+            "name": "Film strip",
+            "tone": "cool",
+            "selectable": true,
+            "about": "The perforations and frames travel together, one frame at a time.",
+            "quote": "moves a perforated film strip past a fixed gate one frame at a time",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 250 48 L 369 25 L 369 353 L 250 376 Z",
+                "paint": "soft"
+              },
+              {
+                "type": "path",
+                "d": "M 250 48 V 376 M 369 25 V 353",
+                "paint": "outline"
+              }
+            ]
+          },
+          {
+            "id": "frames",
+            "name": "Film frames",
+            "tone": "cool",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 268 41 L 347 26 M 268 49 L 347 34 V 90 L 268 105 Z M 268 113 L 347 98 V 154 L 268 169 Z M 268 177 L 347 162 V 218 L 268 233 Z M 268 241 L 347 226 V 282 L 268 297 Z M 268 305 L 347 290 V 346 L 268 361 Z",
+                "paint": "outline"
+              }
+            ]
+          },
+          {
+            "id": "holes",
+            "name": "Perforations",
+            "tone": "cool",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 354 1 L 364 0 V 7 L 354 9 Z M 354 29 L 364 27 V 37 L 354 39 Z M 354 61 L 364 59 V 69 L 354 71 Z M 354 93 L 364 91 V 101 L 354 103 Z M 354 125 L 364 123 V 133 L 354 135 Z M 354 157 L 364 155 V 165 L 354 167 Z M 354 189 L 364 187 V 197 L 354 199 Z M 354 221 L 364 219 V 229 L 354 231 Z M 354 253 L 364 251 V 261 L 354 263 Z M 354 285 L 364 283 V 293 L 354 295 Z M 354 317 L 364 315 V 325 L 354 327 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 255 16 L 264 14 V 24 L 255 26 Z M 255 48 L 264 46 V 56 L 255 58 Z M 255 80 L 264 78 V 88 L 255 90 Z M 255 112 L 264 110 V 120 L 255 122 Z M 255 144 L 264 142 V 152 L 255 154 Z M 255 176 L 264 174 V 184 L 255 186 Z M 255 208 L 264 206 V 216 L 255 218 Z M 255 240 L 264 238 V 248 L 255 250 Z M 255 272 L 264 270 V 280 L 255 282 Z M 255 304 L 264 302 V 312 L 255 314 Z",
+                "paint": "surface"
+              }
+            ]
+          },
+          {
+            "id": "perforation",
+            "name": "Perforation to follow",
+            "tone": "accent",
+            "selectable": true,
+            "about": "The tip enters this opening. During the pull, both travel down by one frame.",
+            "quote": "A claw enters a perforation and pulls the film down by one frame",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 353 156 L 365 154 V 166 L 353 168 Z",
+                "paint": "bold"
+              }
+            ]
+          },
+          {
+            "id": "guides",
+            "name": "Gate edges",
+            "tone": "neutral",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 244 0 H 377 V 67 L 244 93 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 244 84 L 377 58 V 67 L 244 93 Z",
+                "paint": "soft"
+              },
+              {
+                "type": "path",
+                "d": "M 244 332 L 377 306 V 400 H 244 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 244 341 L 377 315 M 244 346 L 377 320",
+                "paint": "thin"
+              }
+            ]
+          },
+          {
+            "id": "claw",
+            "name": "Claw tip",
+            "tone": "accent",
+            "selectable": true,
+            "about": "After pulling the film, the tip withdraws before returning, leaving the strip in place.",
+            "quote": "The claw withdraws and returns.",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 392 159 L 404 157 L 410 145 L 441 139 Q 448 138 451 144 L 454 154 L 419 161 L 412 167 L 392 164 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 392 159 L 404 157 L 405 162 L 392 164 Z",
+                "paint": "fill"
+              },
+              {
+                "type": "path",
+                "d": "M 415 149 L 440 144 M 417 153 L 444 148",
+                "paint": "thin"
+              }
+            ]
+          },
+          {
+            "id": "lens",
+            "name": "Projection lens",
+            "tone": "cool",
+            "selectable": true,
+            "about": "Light passes through the stationary frame and then through the projection lens.",
+            "quote": "light passes through the frame and the projection lens",
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 455 154 Q 447 195 455 240 L 479 244 L 485 238 L 532 237 L 539 243 L 558 241 L 558 153 L 539 151 L 532 157 L 485 156 L 479 150 Z",
+                "paint": "surface"
+              },
+              {
+                "type": "path",
+                "d": "M 455 154 Q 465 195 455 240 M 478 153 Q 469 196 478 241 M 534 158 Q 527 195 534 236 M 540 155 Q 533 195 540 239",
+                "paint": "thin"
+              },
+              {
+                "type": "ellipse",
+                "cx": 558,
+                "cy": 197,
+                "rx": 13,
+                "ry": 44,
+                "paint": "surface"
+              },
+              {
+                "type": "ellipse",
+                "cx": 558,
+                "cy": 197,
+                "rx": 9,
+                "ry": 38,
+                "paint": "soft"
+              },
+              {
+                "type": "path",
+                "d": "M 558 162 Q 547 196 558 232",
+                "paint": "thin"
+              }
+            ]
+          },
+          {
+            "id": "transmitted",
+            "name": "Light through the stationary frame",
+            "tone": "warm",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 307 174 L 555 168 Q 568 197 555 226 L 307 226 Z",
+                "paint": "soft"
+              },
+              {
+                "type": "line",
+                "x1": 307,
+                "y1": 197,
+                "x2": 559,
+                "y2": 197,
+                "paint": "bold"
+              }
+            ]
+          },
+          {
+            "id": "exit",
+            "name": "Light beyond the lens",
+            "tone": "warm",
+            "selectable": false,
+            "shapes": [
+              {
+                "type": "path",
+                "d": "M 559 168 L 632 151 V 243 L 559 226 Q 568 197 559 168 Z",
+                "paint": "soft"
+              },
+              {
+                "type": "path",
+                "d": "M 559 197 H 630 M 621 192 L 630 197 L 621 202",
+                "paint": "bold"
+              }
+            ]
+          }
+        ],
+        "animation": {
+          "label": "Play the frame advance",
+          "quote": "The cycle repeats.",
+          "duration": 8,
+          "loop": true,
+          "tracks": [
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.35,
+                  0
+                ],
+                [
+                  1.1,
+                  1
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  3.65,
+                  0
+                ],
+                [
+                  8,
+                  0
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "claw"
+                  ],
+                  "move": [
+                    -36,
+                    0
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1.15,
+                  0
+                ],
+                [
+                  2.85,
+                  1
+                ],
+                [
+                  3.7,
+                  1
+                ],
+                [
+                  4.8,
+                  0
+                ],
+                [
+                  8,
+                  0
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "claw"
+                  ],
+                  "move": [
+                    0,
+                    64
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1.15,
+                  0
+                ],
+                [
+                  2.85,
+                  1
+                ],
+                [
+                  7.99,
+                  1
+                ],
+                [
+                  8,
+                  0
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "frames",
+                    "holes",
+                    "perforation"
+                  ],
+                  "move": [
+                    0,
+                    64
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  3.7,
+                  1
+                ],
+                [
+                  4.7,
+                  0
+                ],
+                [
+                  7.99,
+                  0
+                ],
+                [
+                  8,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "perforation"
+                  ],
+                  "opacity": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  3.7,
+                  0
+                ],
+                [
+                  5,
+                  0.5
+                ],
+                [
+                  6.9,
+                  0.5
+                ],
+                [
+                  8,
+                  1
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "shutter"
+                  ],
+                  "pivot": [
+                    142,
+                    115
+                  ],
+                  "turn": 360
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  4.68,
+                  0
+                ],
+                [
+                  4.83,
+                  1
+                ],
+                [
+                  7.1,
+                  1
+                ],
+                [
+                  7.22,
+                  0
+                ],
+                [
+                  8,
+                  0
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "approach"
+                  ],
+                  "opacity": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  4.83,
+                  0
+                ],
+                [
+                  5.08,
+                  1
+                ],
+                [
+                  7.1,
+                  1
+                ],
+                [
+                  7.22,
+                  0
+                ],
+                [
+                  8,
+                  0
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "transmitted"
+                  ],
+                  "opacity": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "keys": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  5.08,
+                  0
+                ],
+                [
+                  5.33,
+                  1
+                ],
+                [
+                  7.1,
+                  1
+                ],
+                [
+                  7.22,
+                  0
+                ],
+                [
+                  8,
+                  0
+                ]
+              ],
+              "effects": [
+                {
+                  "parts": [
+                    "exit"
+                  ],
+                  "opacity": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "revised": {
+    "version": 1,
+    "format": "cycle",
+    "title": "One frame per claw stroke",
+    "summary": "The claw advances the film in darkness. The shutter admits light while the frame rests at the fixed gate.",
+    "blocks": [
+      {
+        "kind": "cycle",
+        "label": "Projector cycle",
+        "unit": "",
+        "period": 4,
+        "passage": "A film projector moves a perforated film strip past a fixed gate one frame at a time. A claw enters a perforation and pulls the film down by one frame while the rotating shutter blocks the light. The claw withdraws and returns. While the film is still, the shutter opens and light passes through the frame and the projection lens. The cycle repeats.",
+        "phases": [
+          {
+            "at": 0,
+            "label": "Engage",
+            "caption": "The claw tip enters a hole along the edge of the strip.",
+            "quote": "A claw enters a perforation"
+          },
+          {
+            "at": 0.3,
+            "label": "Pull down",
+            "caption": "With the shutter blocking the light, the engaged claw draws the next frame to the gate.",
+            "quote": "pulls the film down by one frame while the rotating shutter blocks the light."
+          },
+          {
+            "at": 1.15,
+            "label": "Release and return",
+            "caption": "The tip clears the hole before rising. The strip stays at its new position.",
+            "quote": "The claw withdraws and returns."
+          },
+          {
+            "at": 1.95,
+            "label": "Project",
+            "caption": "The shutter opening crosses the light path. Light travels through the stationary frame and out through the lens.",
+            "quote": "While the film is still, the shutter opens and light passes through the frame and the projection lens."
+          }
+        ],
+        "views": [
+          {
+            "label": "Rotating shutter, film gate and projection lens",
+            "marks": [
+              {
+                "d": "M 2 60 L 51 75 L 51 85 L 2 70 Z",
+                "tone": "warm",
+                "pigment": "#E6B843",
+                "filled": true,
+                "fillOpacity": 0.55,
+                "strokeWidth": 0.4
+              },
+              {
+                "d": "M 16 57 A 34 34 0 1 1 84 57 A 34 34 0 1 1 16 57 Z M 21 57 A 29 29 0 0 1 79 57 L 60 57 A 10 10 0 0 0 40 57 Z",
+                "tone": "neutral",
+                "pigment": "#48575D",
+                "filled": true,
+                "fillRule": "evenodd",
+                "pivot": [
+                  50,
+                  57
+                ],
+                "motion": [
+                  {
+                    "at": 0,
+                    "angle": -60
+                  },
+                  {
+                    "at": 4,
+                    "angle": 300
+                  }
+                ],
+                "details": [
+                  {
+                    "type": "path",
+                    "d": "M 19 59 A 31 31 0 0 0 81 59",
+                    "paint": "thin"
+                  },
+                  {
+                    "type": "circle",
+                    "cx": 50,
+                    "cy": 57,
+                    "r": 6,
+                    "paint": "shadow"
+                  }
+                ]
+              },
+              {
+                "d": "M 47 57 A 3 3 0 1 1 53 57 A 3 3 0 1 1 47 57 Z",
+                "tone": "neutral",
+                "filled": true
+              },
+              {
+                "d": "M 51 75 L 125 86 L 125 101 L 51 85 Z",
+                "tone": "warm",
+                "pigment": "#E6B843",
+                "filled": true,
+                "fillOpacity": 0.54,
+                "strokeWidth": 0.45,
+                "motion": [
+                  {
+                    "at": 0,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 1.76,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 1.95
+                  },
+                  {
+                    "at": 3.42
+                  },
+                  {
+                    "at": 3.59,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 4,
+                    "opacity": 0
+                  }
+                ]
+              },
+              {
+                "d": "M 92 19 L 153 19 L 157 23 L 157 140 L 153 144 L 92 144 Z M 107 84 H 138 V 104 H 107 Z",
+                "tone": "neutral",
+                "pigment": "#54646B",
+                "filled": true,
+                "fillRule": "evenodd",
+                "details": [
+                  {
+                    "type": "path",
+                    "d": "M 92 19 L 96 23 V 140 L 92 144 Z",
+                    "paint": "highlight"
+                  },
+                  {
+                    "type": "path",
+                    "d": "M 152 23 H 156 V 139 H 152 Z",
+                    "paint": "shadow"
+                  }
+                ]
+              },
+              {
+                "d": "M 98 0 H 150 V 160 H 98 Z M 101 11 H 106 V 17 H 101 Z M 101 23 H 106 V 29 H 101 Z M 101 35 H 106 V 41 H 101 Z M 101 47 H 106 V 53 H 101 Z M 101 59 H 106 V 65 H 101 Z M 101 71 H 106 V 77 H 101 Z M 101 83 H 106 V 89 H 101 Z M 101 95 H 106 V 101 H 101 Z M 101 107 H 106 V 113 H 101 Z M 101 119 H 106 V 125 H 101 Z M 101 131 H 106 V 137 H 101 Z M 101 143 H 106 V 149 H 101 Z M 142 11 H 147 V 17 H 142 Z M 142 23 H 147 V 29 H 142 Z M 142 35 H 147 V 41 H 142 Z M 142 47 H 147 V 53 H 142 Z M 142 59 H 147 V 65 H 142 Z M 142 71 H 147 V 77 H 142 Z M 142 83 H 147 V 89 H 142 Z M 142 95 H 147 V 101 H 142 Z M 142 107 H 147 V 113 H 142 Z M 142 119 H 147 V 125 H 142 Z M 142 131 H 147 V 137 H 142 Z M 142 143 H 147 V 149 H 142 Z M 109 12 H 139 V 32 H 109 Z M 109 36 H 139 V 56 H 109 Z M 109 60 H 139 V 80 H 109 Z M 109 84 H 139 V 104 H 109 Z M 109 108 H 139 V 128 H 109 Z M 109 132 H 139 V 152 H 109 Z",
+                "tone": "neutral",
+                "pigment": "#563E31",
+                "filled": true,
+                "fillRule": "evenodd",
+                "strokeWidth": 0.6,
+                "motion": [
+                  {
+                    "at": 0,
+                    "y": -24
+                  },
+                  {
+                    "at": 0.3,
+                    "y": -24
+                  },
+                  {
+                    "at": 1.15
+                  },
+                  {
+                    "at": 3.96
+                  },
+                  {
+                    "at": 3.97,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 3.98,
+                    "y": -24,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 3.99,
+                    "y": -24
+                  },
+                  {
+                    "at": 4,
+                    "y": -24
+                  }
+                ],
+                "details": [
+                  {
+                    "type": "path",
+                    "d": "M 109 12 H 139 V 32 H 109 Z M 109 36 H 139 V 56 H 109 Z M 109 60 H 139 V 80 H 109 Z M 109 84 H 139 V 104 H 109 Z M 109 108 H 139 V 128 H 109 Z M 109 132 H 139 V 152 H 109 Z",
+                    "paint": "soft"
+                  }
+                ]
+              },
+              {
+                "d": "M 98 24 H 150 V 136 H 98 Z M 101 35 H 106 V 41 H 101 Z M 101 47 H 106 V 53 H 101 Z M 101 59 H 106 V 65 H 101 Z M 101 71 H 106 V 77 H 101 Z M 101 83 H 106 V 89 H 101 Z M 101 95 H 106 V 101 H 101 Z M 101 107 H 106 V 113 H 101 Z M 101 119 H 106 V 125 H 101 Z M 142 35 H 147 V 41 H 142 Z M 142 47 H 147 V 53 H 142 Z M 142 59 H 147 V 65 H 142 Z M 142 71 H 147 V 77 H 142 Z M 142 83 H 147 V 89 H 142 Z M 142 95 H 147 V 101 H 142 Z M 142 107 H 147 V 113 H 142 Z M 142 119 H 147 V 125 H 142 Z M 109 36 H 139 V 56 H 109 Z M 109 60 H 139 V 80 H 109 Z M 109 84 H 139 V 104 H 109 Z M 109 108 H 139 V 128 H 109 Z",
+                "tone": "neutral",
+                "pigment": "#563E31",
+                "filled": true,
+                "fillRule": "evenodd",
+                "strokeWidth": 0.6,
+                "motion": [
+                  {
+                    "at": 0,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 3.96,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 3.97
+                  },
+                  {
+                    "at": 3.98
+                  },
+                  {
+                    "at": 3.99,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 4,
+                    "opacity": 0
+                  }
+                ],
+                "details": [
+                  {
+                    "type": "path",
+                    "d": "M 109 36 H 139 V 56 H 109 Z M 109 60 H 139 V 80 H 109 Z M 109 84 H 139 V 104 H 109 Z M 109 108 H 139 V 128 H 109 Z",
+                    "paint": "soft"
+                  }
+                ]
+              },
+              {
+                "d": "M 94 0 H 154 V 32 L 151 35 H 97 L 94 32 Z M 97 129 H 151 L 154 132 V 160 H 94 V 132 Z",
+                "tone": "neutral",
+                "pigment": "#67787C",
+                "filled": true,
+                "details": [
+                  {
+                    "type": "path",
+                    "d": "M 96 30 H 152 L 150 34 H 98 Z M 95 133 L 98 130 H 150 L 153 133 Z",
+                    "paint": "shadow"
+                  }
+                ]
+              },
+              {
+                "d": "M 94 80 H 141 V 108 H 94 Z M 107 83 H 140 V 105 H 107 Z",
+                "tone": "cool",
+                "pigment": "#71858A",
+                "filled": true,
+                "fillRule": "evenodd",
+                "strokeWidth": 0.8,
+                "details": [
+                  {
+                    "type": "path",
+                    "d": "M 95 106 H 140 M 95 81 H 139",
+                    "paint": "thin"
+                  }
+                ]
+              },
+              {
+                "d": "M 160 49 L 180 44 Q 184 44 185 48 L 186 53 L 166 58 L 148 61 L 146 65 H 143 V 59 L 147 56 Z",
+                "tone": "accent",
+                "pigment": "#D0783E",
+                "filled": true,
+                "motion": [
+                  {
+                    "at": 0,
+                    "x": 12
+                  },
+                  {
+                    "at": 0.3
+                  },
+                  {
+                    "at": 1.15,
+                    "y": 24
+                  },
+                  {
+                    "at": 1.42,
+                    "x": 12,
+                    "y": 24
+                  },
+                  {
+                    "at": 1.95,
+                    "x": 12
+                  },
+                  {
+                    "at": 4,
+                    "x": 12
+                  }
+                ],
+                "details": [
+                  {
+                    "type": "path",
+                    "d": "M 147 58 L 183 48 L 185 52 L 148 61 L 146 65 H 144 L 146 60 Z",
+                    "paint": "shadow"
+                  },
+                  {
+                    "type": "line",
+                    "x1": 160,
+                    "y1": 51,
+                    "x2": 179,
+                    "y2": 46,
+                    "paint": "thin"
+                  }
+                ]
+              },
+              {
+                "d": "M 110 84 L 138 84 L 193 104 L 193 125 L 110 103 Z",
+                "tone": "warm",
+                "pigment": "#EAC04D",
+                "filled": true,
+                "fillOpacity": 0.4,
+                "strokeWidth": 0.45,
+                "motion": [
+                  {
+                    "at": 0,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 1.76,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 1.95
+                  },
+                  {
+                    "at": 3.42
+                  },
+                  {
+                    "at": 3.59,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 4,
+                    "opacity": 0
+                  }
+                ]
+              },
+              {
+                "d": "M 191 99 L 207 104 C 215 106 212 137 204 135 L 187 129 C 179 126 182 98 191 99 Z",
+                "tone": "neutral",
+                "pigment": "#42535B",
+                "filled": true,
+                "details": [
+                  {
+                    "type": "path",
+                    "d": "M 184 119 Q 183 127 188 129 L 204 134 L 205 128 Z",
+                    "paint": "shadow"
+                  },
+                  {
+                    "type": "path",
+                    "d": "M 191 102 L 204 106",
+                    "paint": "thin"
+                  },
+                  {
+                    "type": "ellipse",
+                    "cx": 206,
+                    "cy": 119.5,
+                    "rx": 6.3,
+                    "ry": 15.5,
+                    "paint": "body"
+                  },
+                  {
+                    "type": "ellipse",
+                    "cx": 206,
+                    "cy": 119.5,
+                    "rx": 4.4,
+                    "ry": 12.6,
+                    "paint": "highlight",
+                    "tone": "cool"
+                  }
+                ]
+              },
+              {
+                "d": "M 206 108 L 239 115 V 144 L 206 132 Q 201 121 206 108 Z",
+                "tone": "warm",
+                "pigment": "#EAC04D",
+                "filled": true,
+                "fillOpacity": 0.52,
+                "strokeWidth": 0.4,
+                "motion": [
+                  {
+                    "at": 0,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 1.76,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 1.95
+                  },
+                  {
+                    "at": 3.42
+                  },
+                  {
+                    "at": 3.59,
+                    "opacity": 0
+                  },
+                  {
+                    "at": 4,
+                    "opacity": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

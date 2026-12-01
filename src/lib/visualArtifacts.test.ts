@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import compositionFixtures from "./fixtures/mcpVisualCompositions.json";
+import artworkFixtures from "./fixtures/mcpVisualArtwork.json";
 import motionFixtures from "./fixtures/mcpVisualMotion.json";
 import argumentFixtures from "./fixtures/mcpVisualArgument.json";
 import scaleTimeFixtures from "./fixtures/mcpVisualScaleTime.json";
@@ -32,7 +33,7 @@ const calculator = { kind: "calculator",
 const document = (block: unknown, format = "explainer") => ({ version: 1, format, title: "From the note", blocks: [block] });
 
 describe("versioned visual documents", () => {
-  it.each([...mcpVisualArtifacts, ...motionFixtures, ...compositionFixtures, ...argumentFixtures, ...scaleTimeFixtures, ...drawingFixtures])("agrees with the MCP insertion contract for $name", ({ artifact, valid }) => {
+  it.each([...mcpVisualArtifacts, ...artworkFixtures, ...motionFixtures, ...compositionFixtures, ...argumentFixtures, ...scaleTimeFixtures, ...drawingFixtures])("agrees with the MCP insertion contract for $name", ({ artifact, valid }) => {
     const validate = () => validateGeneratedCalculatorRanges(parseVisualArtifact(artifact));
     if (valid) expect(validate).not.toThrow();
     else expect(validate).toThrow();
