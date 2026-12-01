@@ -10,6 +10,22 @@ Orion users highlight ordinary prose and choose **Visualise**. The existing AI c
 - **Parts can have their own materials.** A part or motion mark can carry a six-digit hex pigment. Orion derives its edges, opaque body, shadows and highlights for the current theme. Individual shapes can vary their tone and stroke width. Closed subpaths with `fillRule: "evenodd"` cut real openings, so the material behind a hole stays visible as a part moves. [Paint and shape renderer](../../src/components/DrawingShapeView.tsx)
 - **Detail can travel with a moving part.** In cycles and linked views a mark can carry up to 24 detail shapes under one transform and opacity. A view allows 192 base paths and details combined. The limit per drawing path rose from 96 to 256 explicit commands after an intermediate generation produced a valid 130-command film strip. The v1 document budget is still 48,000 UTF-8 bytes. Orion and MCP validate the same vocabulary. [Illustration validator](../../src/lib/artifactIllustration.ts) · [Motion validator](../../src/lib/artifactMotion.ts) · [Shared MCP cases](../../src/lib/fixtures/mcpVisualArtwork.json)
 
+## Iteration 2: the critical pose
+
+**Phase buttons show the settled pose (renderer, no provider call).** Authors place a phase where its movement begins, so a button used to show the instant before contact. Orion now shows a cycle phase where its opening movement settles, still inside that phase and with its own caption. Print and Word snapshots draw the same pose; headings keep the authored position. Channels that move for at least three quarters of the cycle, such as a turning shutter, crank or piston, do not decide the pose, and neither does a mark fading out. A phase that opens on a held state, such as **Project** or an engine's **Power** spark, stays where it was placed. Linked-view positions are stated readings and never move. Scrubbing and playback are unchanged. [Pose rule](../../src/lib/artifactMotion.ts) · [Viewer](../../src/components/ArtifactMotionView.tsx)
+
+| Saved cycle | Phase positions | Buttons now show |
+| --- | --- | --- |
+| Projector, revised | 0 · 0.3 · 1.15 · 1.95 | 0.3 claw in the hole · 1.15 frame pulled down · 1.42 tip withdrawn · 1.95 light through the gate |
+| Projector, 0.6.8 | 0 · 1 · 2 · 3 | 1 · 2 · 2.4 · 3 |
+| Engine fixture | 0° · 180° · 360° · 540° | 72° intake open · 180° · 360° spark lit · 612° exhaust open |
+
+Before this change **Pull down** and **Release and return** repeated the neighbouring poses, so the four buttons showed only three distinct pictures. Each button now shows a distinct one.
+
+**The engaged pose still hides the contact.** Zoomed to the engaged pose, the claw tip is opaque, wider than the 5 × 6 unit perforation, and drawn over the film, so it covers the hole it enters. At note width the hole is about 8 pixels. This is a geometry decision, so the motion brief now asks the author to plan the contact, a fixed reference and each travel offset before writing coordinates; to enlarge teeth, pins, holes and gaps until each spans at least 8 units; to keep an entering tip narrower than its opening or list it before the pierced mark so the opening frames it; and to check the engaged edges at every settled phase pose. The shared drawing brief asks for a comparison of two candidate views and for contours and openings before material detail. The Codex skill and the MCP phase schema describe how phases are shown. [Motion brief](../../src/lib/visualMotionInstructions.txt) · [Drawing brief](../../src/lib/visualDrawingBrief.txt)
+
+**Not yet measured.** The brief changes have not been run against a live connection. Regenerate the projector and the three fresh passages below with the same model, effort and empty guidance, and compare them with the committed documents using the replay page, where the phase buttons now use the settled pose.
+
 ## Where the drawings still look rudimentary
 
 The comparisons below use three synthetic passages, the native Orion ChatGPT connection, `gpt-6.2-astra` and high reasoning. Each pair used identical user input and empty guidance. These are captured outputs from development on these passages. They establish what the engine produced on those runs. Fresh subjects and repeated runs are needed to measure consistency.

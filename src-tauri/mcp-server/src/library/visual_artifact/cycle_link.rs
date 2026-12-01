@@ -205,10 +205,11 @@ pub(crate) fn definitions() -> Vec<Value> {
         json!({"label":string(80),"marks":array(drawing,1,32)}),
         &["label", "marks"],
     );
-    let phase = object(
+    let mut phase = object(
         json!({"at":at,"label":string(80),"caption":string(600),"quote":string(400)}),
         &["at", "label", "caption", "quote"],
     );
+    phase["description"] = json!("A cycle phase begins where its movement begins. Orion's phase button shows the pose where that opening movement settles; a linked-view position is shown exactly at at.");
     [("cycle", 1), ("linkedViews", 2)].into_iter().map(|(kind, count)| {
         object(json!({
             "kind":{"type":"string","const":kind},"label":string(80),"unit":{"type":"string","maxLength":24},

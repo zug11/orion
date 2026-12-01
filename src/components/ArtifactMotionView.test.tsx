@@ -1,12 +1,16 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import projector from "../../docs/visualise-drawings/examples/projector.json";
 import artwork from "../lib/fixtures/mcpVisualArtwork.json";
 import fixtures from "../lib/fixtures/mcpVisualMotion.json";
-import { parseArtifactMotion, sampleMotion } from "../lib/artifactMotion";
+import { parseArtifactMotion, phasePose, sampleMotion, type ArtifactMotion } from "../lib/artifactMotion";
 import { ArtifactMotionSnapshot, ArtifactMotionView } from "./ArtifactMotionView";
 
 const engine = parseArtifactMotion(fixtures[0].artifact.blocks[0]);
 const moon = parseArtifactMotion(fixtures[1].artifact.blocks[0]);
+const film = (edition: "baseline" | "revised") =>
+  parseArtifactMotion(projector[edition].blocks.find(block => block.kind === "cycle"));
+const poses = (block: ArtifactMotion) => block.phases.map((_, i) => phasePose(block, i));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("moving diagrams", () => {
@@ -54,8 +58,9 @@ describe("moving diagrams", () => {
     const { container } = render(<ArtifactMotionView block={engine}/>);
     const slider = screen.getByRole("slider", { name: "Crank angle" });
     const dial = screen.getByRole("slider", { name: "Turn Crank angle" });
+    // Exhaust begins at 540° and is shown once its valve has fully opened.
     fireEvent.click(screen.getByRole("button", { name: "Exhaust" }));
-    expect(slider).toHaveAttribute("aria-valuetext", "540°");
+    expect(slider).toHaveAttribute("aria-valuetext", "612°");
     fireEvent.click(screen.getByText("Source passage"));
     expect(container.querySelector("mark")).toHaveTextContent(engine.phases[3].quote);
     fireEvent.keyDown(dial, { key: "End" });
@@ -65,6 +70,46 @@ describe("moving diagrams", () => {
     fireEvent.change(slider, { target: { value: 180 } });
     expect(container.querySelector("mark")).toHaveTextContent(engine.phases[1].quote);
     expect(screen.getByRole("button", { name: "Compression" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("shows each phase where its opening movement settles rather than the instant before it", () => {
+    // The claw enters the perforation during Engage and has finished entering
+    // when Pull down begins; release is shown once the tip has cleared the hole.
+    expect(poses(film("revised"))).toEqual([.3, 1.15, 1.42, 1.95]);
+    expect(poses(film("baseline"))).toEqual([1, 2, 2.4, 3]);
+    // The crank, piston and rod move for most of the cycle and do not decide a
+    // phase. Power opens on the held spark, so it stays where it is placed.
+    expect(poses(engine)).toEqual([72, 180, 360, 612]);
+    // Linked-view positions are stated readings and are never moved.
+    expect(poses(moon)).toEqual(moon.phases.map(phase => phase.at));
+    const door = parseArtifactMotion(artwork[1].artifact.blocks[0]);
+    expect(poses(door)).toEqual([0, 1]);
+  });
+
+  it("keeps the chosen phase and caption while showing its settled pose", () => {
+    const block = film("revised");
+    const { container } = render(<ArtifactMotionView block={block}/>);
+    const slider = screen.getByRole("slider", { name: block.label });
+    const claw = container.querySelectorAll("svg.artifact-motion__diagram > *")[9];
+    expect(claw.getAttribute("transform")).toContain("translate(12 0)");
+    fireEvent.click(screen.getByRole("button", { name: "Engage" }));
+    expect(slider).toHaveValue("0.3");
+    expect(claw.getAttribute("transform")).toContain("translate(0 0)");
+    expect(screen.getByRole("button", { name: "Engage" })).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector(".artifact-motion__caption")).toHaveTextContent(block.phases[0].caption);
+    fireEvent.click(screen.getByRole("button", { name: "Pull down" }));
+    expect(claw.getAttribute("transform")).toContain("translate(0 24)");
+    expect(screen.getByRole("button", { name: "Pull down" })).toHaveAttribute("aria-pressed", "true");
+    // Any other change of position reports the phase that contains it.
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(screen.getByRole("button", { name: "Release and return" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.change(slider, { target: { value: .3 } });
+    expect(screen.getByRole("button", { name: "Pull down" })).toHaveAttribute("aria-pressed", "true");
+    cleanup();
+    const printed = render(<ArtifactMotionSnapshot block={block}/>);
+    expect(screen.getByRole("heading", { name: "Engage · 0" })).toBeVisible();
+    const firstClaw = printed.container.querySelectorAll("svg.artifact-motion__diagram")[0].children[9];
+    expect(firstClaw.getAttribute("transform")).toContain("translate(0 0)");
   });
 
   it("plays only on request, wraps at the full turn, and stops on manual control and unmount", () => {

@@ -577,6 +577,11 @@ These product decisions are intentional:
   enforce the extended v1 contract before inserting a new document.
   Motion paths support optional strokeWidth (0.25–4) and fillOpacity (0–1) for line hierarchy and translucent layers.
   Cycle and linkedViews share one local position for every animated mark and phase.
+  A cycle phase button and its printed snapshot show where the phase's opening
+  movement settles, within that phase, while keeping the chosen phase's caption.
+  Channels moving for at least three quarters of the cycle and fading marks do
+  not decide that pose. A phase that opens on a held state, and every linked-view
+  position, stays at its authored at. Scrubbing and playback are unchanged.
   Cyclic keyframes return to the initial pose. Argument dependencies point only
   backward to distinct premises or prior conclusions; withholding a premise affects
   dependent support. An argument's optional reading mixes fixed paragraphs with

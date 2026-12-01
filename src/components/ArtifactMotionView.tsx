@@ -1,6 +1,6 @@
-import { useId, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { ArtifactMotion, MotionDrawing, MotionPhase } from "../lib/artifactMotion";
-import { phaseAt, sampleMotion } from "../lib/artifactMotion";
+import { phaseAt, phasePose, sampleMotion } from "../lib/artifactMotion";
 import { formatArtifactQuantity } from "../lib/visualArtifactQuantity";
 import "./ArtifactMotionView.css";
 import { DrawingShapeView, drawingBodyFill, drawingPigmentStyle } from "./DrawingShapeView";
@@ -104,7 +104,11 @@ export function ArtifactMotionView({ block, visible = true }: { block: ArtifactM
   const playback = useArtifactPlayback(block.period, cycle, visible, host, 12);
   const position = playback.time;
   const fraction = position / block.period;
-  const phase = phaseAt(block.phases, cycle && position === block.period ? 0 : position);
+  // A phase chip shows the settled pose of that phase, which can coincide with
+  // the start of the next one. Keep the chosen phase until the position moves.
+  const [chosen, setChosen] = useState<{ index: number; position: number } | null>(null);
+  const phase = chosen?.position === position && block.phases[chosen.index]
+    || phaseAt(block.phases, cycle && position === block.period ? 0 : position);
   const set = playback.seek;
   const play = <button type="button" className="visual-artifact__minor-button" aria-pressed={playback.playing}
     onClick={playback.toggle}>{playback.playing ? "Pause" : !cycle && position === block.period ? "Replay" : "Play"} {cycle ? "cycle" : "linked views"}</button>;
@@ -158,8 +162,8 @@ export function ArtifactMotionView({ block, visible = true }: { block: ArtifactM
       {!cycle && <div>{play}<small>Drag either view or adjust the slider.</small></div>}
     </div>
     <div className="artifact-motion__phases" role="group" aria-label={cycle ? "Cycle phases" : "View positions"}>
-      {block.phases.map(p => <button key={p.at} type="button" aria-pressed={p === phase}
-        onClick={() => set(p.at)}>{p.label}</button>)}
+      {block.phases.map((p, i) => <button key={p.at} type="button" aria-pressed={p === phase}
+        onClick={() => { const pose = phasePose(block, i); set(pose); setChosen({ index: i, position: pose }); }}>{p.label}</button>)}
     </div>
     <p className="artifact-motion__caption" aria-live="polite">{phase.caption}</p>
     <Source passage={block.passage} phase={phase}/>
@@ -168,10 +172,10 @@ export function ArtifactMotionView({ block, visible = true }: { block: ArtifactM
 
 export function ArtifactMotionSnapshot({ block }: { block: ArtifactMotion }) {
   return <section><h4>{block.label}</h4>
-    {block.phases.map(phase => <div key={phase.at}>
+    {block.phases.map((phase, index) => <div key={phase.at}>
       <h5>{phase.label} · {readout(phase.at, block.unit)}</h5>
       <div className="artifact-motion__views">{block.views.map((view, i) => <figure key={i}>
-        <Diagram view={view} position={phase.at}/><figcaption>{view.label}</figcaption>
+        <Diagram view={view} position={phasePose(block, index)}/><figcaption>{view.label}</figcaption>
       </figure>)}</div>
       <p>{phase.caption}</p><blockquote>{phase.quote}</blockquote>
     </div>)}

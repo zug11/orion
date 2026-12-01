@@ -147,3 +147,51 @@ export function phaseAt(phases: MotionPhase[], position: number) {
   const next = phases.findIndex(phase => phase.at > position);
   return phases[next < 0 ? phases.length - 1 : Math.max(0, next - 1)];
 }
+
+type Channel = { times: number[]; values: number[]; key: Attribute };
+
+// Channels that move for most of a cycle (a turning shutter, crank or piston)
+// say little about which phase is showing, even when their sampled keyframes
+// happen to repeat a value.
+const AMBIENT_SHARE = .75;
+
+function phaseChannels(block: ArtifactMotion): Channel[] {
+  const channels: Channel[] = [];
+  for (const view of block.views) for (const mark of view.marks) {
+    if (!mark.motion) continue;
+    const times = mark.motion.map(frame => frame.at);
+    for (const key of attributes) {
+      const values = mark.motion.map(frame => frameValue(frame, key));
+      let moving = 0;
+      for (let i = 1; i < values.length; i++) if (values[i] !== values[i - 1]) moving += times[i] - times[i - 1];
+      if (moving > 0 && moving < AMBIENT_SHARE * block.period) channels.push({ times, values, key });
+    }
+  }
+  return channels;
+}
+
+/** The end of the movement a channel is making at `time`, following it while
+ * it continues in the same direction; undefined when it is holding still. */
+function settles(channel: Channel, time: number) {
+  const { times, values, key } = channel;
+  let i = times.findIndex(at => at > time);
+  if (i <= 0) return undefined;
+  const direction = Math.sign(values[i] - values[i - 1]);
+  // Something fading away belongs to the state the phase is leaving.
+  if (direction === 0 || (key === "opacity" && direction < 0)) return undefined;
+  while (i + 1 < times.length && Math.sign(values[i + 1] - values[i]) === direction) i++;
+  return times[i];
+}
+
+/** The position that shows a cycle phase. Authors place a phase where its
+ * movement begins, so a phase opening with a distinctive movement (a claw
+ * entering a hole, a valve opening) is shown where that movement settles,
+ * within the phase. A phase that opens on a held state, and every linked-view
+ * position, is shown exactly where it is placed. */
+export function phasePose(block: ArtifactMotion, index: number) {
+  const phase = block.phases[index];
+  if (block.kind !== "cycle") return phase.at;
+  const end = block.phases[index + 1]?.at ?? block.period;
+  const settled = phaseChannels(block).map(channel => settles(channel, phase.at)).filter(at => at !== undefined);
+  return settled.length ? Math.min(end, Math.max(...settled)) : phase.at;
+}
