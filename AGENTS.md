@@ -505,6 +505,19 @@ These product decisions are intentional:
   background, close its Visualise composer and cancel pending generation.
   A standalone slash command can supply its passage in the composer. Preserve
   the source, reject stale captures and keep insertion in one Undo group.
+  In the editor, a visual generated in this window offers Retry beneath it.
+  Retry repeats the original source, format, guidance and review choice and
+  adds `previous`: host-written lines naming the format, title and labels of
+  up to three visuals already shown, at most 600 UTF-16 units. The provider
+  designs a different visual. A result that returns an earlier document or
+  reuses an earlier title gets one correction in any format, then a clear
+  error; a repeat never enters the note. A successful retry replaces that same
+  node in one Undo step. Failure, cancellation, Flow, edit review and a
+  background editor leave the note unchanged. The request and its seen visuals
+  live only in window memory, never in the vault, the saved document or an
+  export, so reading mode and reopened notes offer no Retry. Both transports
+  accept `previous` only as clean bounded text, never with a selection read or
+  a drawing review.
   An artifact-only save skips the whole-note wiki refresh. Store validated
   v1 JSON as UTF-8 base64 in a standalone `<!-- orion-artifact:v1 … -->`
   Markdown comment. Portable Orion exports retain it. The editor, reading

@@ -4,6 +4,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { SavedVisualArtifact } from "../SavedVisualArtifact";
+import { VisualRetry } from "../VisualRetry";
 import { isVisualArtifactMarker, readVisualArtifactMarker, unavailableVisualArtifact, visualArtifactMarker } from "../../lib/visualArtifactMarkdown";
 import type { VisualArtifact } from "../../lib/visualArtifacts";
 import type { WritingOrigin } from "../../types";
@@ -23,9 +24,27 @@ export function insertArtifactTasks(editor: Editor, position: number | undefined
   return true;
 }
 
+/** Swap a visual for a retried one in a single Undo step. The node must still
+ * hold the visual the retry started from; other edits to the note are kept. */
+export function replaceVisualArtifact(editor: Editor, position: number | undefined, marker: string, artifact: VisualArtifact,
+  writingOrigins?: readonly WritingOrigin[]): boolean {
+  if (editor.isDestroyed || !editor.isEditable || position === undefined) return false;
+  const atom = editor.state.doc.nodeAt(position);
+  if (atom?.type.name !== "noteVisualArtifact" || atom.attrs.marker !== marker) return false;
+  let next: string;
+  try { next = visualArtifactMarker(artifact); } catch { return false; }
+  const tr = closeHistory(editor.state.tr).setNodeMarkup(position, undefined, { ...atom.attrs, marker: next });
+  if (writingOrigins && !writingOrigins.includes("orion-ai")) recordWritingOrigin(tr, "orion-ai");
+  editor.view.dispatch(tr);
+  editor.view.dispatch(closeHistory(editor.state.tr).setMeta("addToHistory", false));
+  return true;
+}
+
 function ArtifactNodeView({ node, editor, getPos }: NodeViewProps) {
+  const marker = node.attrs.marker;
   return <NodeViewWrapper as="div" data-narration-ignore="true" contentEditable={false}>
-    <SavedVisualArtifact marker={node.attrs.marker} onAddTasks={tasks => insertArtifactTasks(editor, getPos(), node.attrs.marker, tasks)}/>
+    <SavedVisualArtifact marker={marker} onAddTasks={tasks => insertArtifactTasks(editor, getPos(), marker, tasks)}/>
+    <VisualRetry marker={marker} onReplace={(artifact, origins) => replaceVisualArtifact(editor, getPos(), marker, artifact, origins)}/>
   </NodeViewWrapper>;
 }
 

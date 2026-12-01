@@ -60,7 +60,8 @@ describe("NoteView", () => {
       onDisableConceptAutoLink: vi.fn(), initialEditing: true,
     };
     const { rerender } = render(<NoteView {...props} note={note} />);
-    expect(await screen.findByRole("textbox", { name: "Note title" })).toHaveValue(note.title);
+    // Run on its own, this test also pays for the editor's first import.
+    expect(await screen.findByRole("textbox", { name: "Note title" }, { timeout: 8000 })).toHaveValue(note.title);
     expect(screen.getByRole("button", { name: "Done" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();

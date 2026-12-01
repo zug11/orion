@@ -4,7 +4,8 @@ import { isSelectedAIConfigured, selectedAIProviderName } from "../lib/ai";
 import { drawingModelPolicyLabel } from "../lib/illustrationModel";
 import { X } from "../lib/icons";
 import { artifactFormatNames, ARTIFACT_PRESETS, MAX_ARTIFACT_GUIDANCE, type ArtifactFormat, type VisualArtifact } from "../lib/visualArtifacts";
-import { asksForIllustration, generatePassageIllustration, generateVisualArtifact } from "../lib/visualArtifactGeneration";
+import { generateRequestedVisual, wantsDrawing as requestWantsDrawing } from "../lib/visualRequest";
+import { startVisualLineage, type VisualRequest } from "../lib/visualRetry";
 import { ArtworkReviewNoticeContext } from "./ArtifactPartChatContext";
 import "./VisualiseComposer.css";
 
@@ -35,7 +36,7 @@ export function VisualiseComposer({ source, settings, anchor, onInsert, onClose 
   const titleId = useId();
   const configured = isSelectedAIConfigured(settings);
   const passage = source || typedSource;
-  const wantsDrawing = format === "illustration" || ((format === "auto" || format === "explainer") && asksForIllustration(guidance));
+  const wantsDrawing = requestWantsDrawing(format, guidance);
   const hasPassage = useMemo(() => /\S/u.test(passage), [passage]);
   const enabled = configured && hasPassage && !busy && !stale;
   // Only two lines are visible in the composer. Keep the full selection in
@@ -94,15 +95,16 @@ export function VisualiseComposer({ source, settings, anchor, onInsert, onClose 
     try {
       const onModelSelected = (label: string) => { if (!controller.signal.aborted) setDrawingModel(label); };
       const onSourceProgress = (message: string) => { if (!controller.signal.aborted) setSourceProgress(message); };
-      const result = wantsDrawing
-        ? await generatePassageIllustration(passage, guidance.trim(), settings, controller.signal, { review,
-          onModelSelected, onSourceProgress,
-          onReviewStart: () => { if (!controller.signal.aborted) setReviewing(true); },
-          onReviewFallback: (message: string) => { fallbackMessage = message; },
-        })
-        : await generateVisualArtifact(passage, format, guidance.trim(), settings, controller.signal, undefined, undefined, onModelSelected, onSourceProgress);
+      const asked: VisualRequest = { source: passage, format, guidance: guidance.trim(), review: wantsDrawing && review };
+      const result = await generateRequestedVisual(asked, settings, controller.signal, {
+        onModelSelected, onSourceProgress,
+        onReviewStart: () => { if (!controller.signal.aborted) setReviewing(true); },
+        onReviewFallback: (message: string) => { fallbackMessage = message; },
+      });
       if (controller.signal.aborted || request.current !== controller) return;
       if (onInsert(result)) {
+        // The note's copy can now offer a different attempt at this request.
+        startVisualLineage(asked, result);
         if (fallbackMessage) notifyReviewFallback?.(fallbackMessage);
         close();
       }

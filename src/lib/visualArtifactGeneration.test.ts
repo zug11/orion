@@ -63,6 +63,35 @@ describe("Visualise through the saved connection", () => {
     expect(packets[1]).toMatchObject({source:passage,interaction:"dragAndPlay",drawing:true});
     expect(packets[2]).toMatchObject({source:passage,interaction:"dragAndPlay",correction:expect.stringContaining("animation")});
   });
+  it("tells a retry what the reader has seen, corrects one repeat and never returns the same visual", async () => {
+    const quiz = { version: 1, format: "quiz", title: "Plate or proof?", blocks: [{ kind: "quiz", items: [
+      { question: "What happened on Friday?", choices: ["Etching", "Printing"], answer: 0, explanation: "She etched the plate." }] }] };
+    const replies = [artifact, quiz];
+    const packets: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url, opts) => {
+      const body = JSON.parse(opts.body);
+      packets.push(JSON.parse(body.input));
+      // The system instructions explain the field on every route.
+      expect(JSON.stringify(body)).toContain("already seen and asked to replace");
+      return Response.json({ status: "completed", output_text: JSON.stringify({ reply: JSON.stringify(replies.shift()) }) });
+    }));
+    const seen = [artifact as VisualArtifact];
+    const retry = () => generateVisualArtifact(source, "auto", "", selected, freshSignal(), undefined, undefined, undefined, undefined, seen);
+    // The first reply reuses the earlier title, so the host asks once more.
+    await expect(retry()).resolves.toMatchObject({ format: "quiz", title: "Plate or proof?" });
+    expect(packets).toHaveLength(2);
+    expect(packets[0]).toEqual({ source, format: "auto", guidance: "", previous: 'Timeline titled "From plate to proof": steps' });
+    expect(packets[1]).toMatchObject({ previous: packets[0].previous, correction: expect.stringContaining("repeats a visual") });
+    // A model that keeps repeating is reported, and nothing is returned.
+    replies.push({ ...artifact, title: " from PLATE  to proof " }, artifact);
+    await expect(retry()).rejects.toThrow("Orion produced the same visual again");
+    expect(packets).toHaveLength(4);
+    // Without earlier visuals the packet is unchanged from before.
+    replies.push(artifact);
+    await expect(generateVisualArtifact(source, "auto", "", selected, freshSignal())).resolves.toMatchObject({ title: artifact.title });
+    expect(packets[4]).toEqual({ source, format: "auto", guidance: "" });
+  });
+
   it("routes a direct animation request to the drawing engine and refuses a still substitute after one repair", async () => {
     const visual = drawings[1].artifact, {animation: _animation, ...still} = parseArtifactIllustration(visual.blocks[0]);
     const calls = mockReply(JSON.stringify({...visual,blocks:[still]}));

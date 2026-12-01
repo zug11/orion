@@ -6,6 +6,8 @@ import { createVoiceSelectionStore } from "../lib/voiceSelection";
 import type { Note } from "../types";
 import type { VisualArtifact } from "../lib/visualArtifacts";
 import { generatePassageIllustration, generateVisualArtifact } from "../lib/visualArtifactGeneration";
+import { forgetVisualLineages } from "../lib/visualRetry";
+import { readVisualArtifactMarker } from "../lib/visualArtifactMarkdown";
 import { NoteAISettingsContext } from "./NoteAISettingsContext";
 import { DictationNavigationContext } from "./DictationNavigation";
 import { NoteView } from "./NoteView";
@@ -34,7 +36,8 @@ beforeEach(() => {
   generate.mockReset();
   vi.mocked(generatePassageIllustration).mockReset();
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.getSelection()?.removeAllRanges(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.getSelection()?.removeAllRanges(); forgetVisualLineages(); });
+const savedTitle = (body: string) => readVisualArtifactMarker(/<!-- orion-artifact:v1 [^\n]* -->/u.exec(body)?.[0])?.title;
 
 function setup(noteToOpen = initial) {
   const store = createVoiceSelectionStore("space");
@@ -64,7 +67,8 @@ function setup(noteToOpen = initial) {
     });
     fireEvent(document, new Event("selectionchange")); fireEvent.pointerUp(target);
     fireEvent.click(await screen.findByRole("button", { name: "Visualise" }));
-    return screen.findByRole("dialog", { name: "Visualise" });
+    // The first open in a run also loads the editor; allow for that cold import.
+    return screen.findByRole("dialog", { name: "Visualise" }, { timeout: 8000 });
   }
   return { open, latest: () => latest, onFinish, view, setBackground: (background: boolean) => view.rerender(<Harness background={background} />) };
 }
@@ -175,4 +179,74 @@ it("shows the drawing model before any call and the verified model during option
   expect(screen.getByText("Drawing model · Verified Astra · high effort")).toBeVisible();
   await act(async () => finish(artifact));
   expect(latest().body).toContain("orion-artifact");
+});
+
+it("retries a generated visual with what the reader has seen and replaces it in one Undo step", async () => {
+  const second: VisualArtifact = { ...artifact, title: "Why the drum turns" };
+  const third: VisualArtifact = { ...artifact, title: "Motor, belt and drum" };
+  let finish!: (value: VisualArtifact) => void;
+  generate.mockResolvedValueOnce(artifact);
+  const { open, latest, setBackground } = setup();
+  await open();
+  fireEvent.change(screen.getByRole("textbox", { name: /Guidance/ }), { target: { value: " Compare the stages. " } });
+  fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+  await waitFor(() => expect(savedTitle(latest().body)).toBe(artifact.title));
+  const retry = await screen.findByRole("button", { name: "Retry with a different visualisation" });
+  expect(generate).toHaveBeenCalledTimes(1);
+
+  // A retry repeats the original request and names the visual already shown.
+  generate.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  fireEvent.click(retry);
+  expect(generate.mock.calls[1].slice(0, 3)).toEqual([passage, "auto", "Compare the stages."]);
+  expect(generate.mock.calls[1][9]).toEqual([artifact]);
+  expect(screen.getByText("Generating a different visual…")).toBeVisible();
+  expect(savedTitle(latest().body)).toBe(artifact.title);
+  await act(async () => finish(second));
+  await waitFor(() => expect(savedTitle(latest().body)).toBe(second.title));
+  expect(latest().body.match(/orion-artifact:v1/gu)).toHaveLength(1);
+  expect(latest().body).toContain([passage, "First rinse.", passage, "<!-- orion-artifact:v1"].join("\n\n"));
+
+  // Cancelling, or a recording moving the note to the background, leaves the visual alone.
+  generate.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  fireEvent.click(screen.getByRole("button", { name: "Retry with a different visualisation" }));
+  expect(generate.mock.calls[2][9]).toEqual([artifact, second]);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(generate.mock.calls[2][4].aborted).toBe(true);
+  await act(async () => finish(third));
+  expect(savedTitle(latest().body)).toBe(second.title);
+  fireEvent.click(screen.getByRole("button", { name: "Retry with a different visualisation" }));
+  setBackground(true);
+  expect(generate.mock.calls[3][4].aborted).toBe(true);
+  expect(screen.queryByRole("button", { name: "Retry with a different visualisation" })).toBeNull();
+  await act(async () => finish(third));
+  setBackground(false);
+  expect(savedTitle(latest().body)).toBe(second.title);
+
+  // One Undo restores the earlier visual, which can itself be retried.
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(savedTitle(latest().body)).toBe(artifact.title));
+  generate.mockReset();
+  generate.mockRejectedValueOnce(new Error("Orion produced the same visual again. Retry once more, or generate it with guidance."));
+  fireEvent.click(await screen.findByRole("button", { name: "Retry with a different visualisation" }));
+  expect(generate.mock.calls[0][9]).toEqual([artifact, second]);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Orion produced the same visual again");
+  expect(savedTitle(latest().body)).toBe(artifact.title);
+
+  // Reading mode shows the saved visual without the editor's control.
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(await screen.findByRole("heading", { name: artifact.title })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Retry with a different visualisation" })).toBeNull();
+});
+
+it("offers no retry for a saved visual that this window did not generate", async () => {
+  generate.mockResolvedValueOnce(artifact);
+  const { open, latest } = setup();
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Generate for me" }));
+  await waitFor(() => expect(savedTitle(latest().body)).toBe(artifact.title));
+  expect(await screen.findByRole("button", { name: "Retry with a different visualisation" })).toBeVisible();
+  // The request lives only in this window's memory.
+  act(() => forgetVisualLineages());
+  expect(screen.queryByRole("button", { name: "Retry with a different visualisation" })).toBeNull();
+  expect(savedTitle(latest().body)).toBe(artifact.title);
 });

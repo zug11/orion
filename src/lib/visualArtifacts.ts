@@ -19,6 +19,7 @@ export const artifactFormatNames: Record<ArtifactFormat, string> = {
 export const MAX_ARTIFACT_BYTES = 48_000;
 export const MAX_ARTIFACT_SOURCE = 12_000;
 export const MAX_ARTIFACT_GUIDANCE = 800;
+export const MAX_ARTIFACT_PREVIOUS = 600;
 
 const PAINTS = ["none", "ink", "muted", "accent", "warm", "cool", "surface"] as const;
 const OPERATIONS = ["add", "subtract", "multiply", "divide", "min", "max"] as const;
@@ -417,13 +418,15 @@ export function parseVisualArtifact(value: unknown): VisualArtifact {
 /** The provider receives only this projection, even if a caller supplies Chat context. */
 export type DrawingInteraction = "drag" | "play" | "dragAndPlay";
 export function parseArtifactGenerationInput(value: unknown) {
-  const obj = object(value, ["source", "guidance", "format", "drawing", "interaction", "correction", "readSelection"]);
-  if (obj.readSelection !== undefined && (obj.readSelection !== true || obj.drawing !== undefined || obj.correction !== undefined)) return invalid();
+  const obj = object(value, ["source", "guidance", "format", "drawing", "interaction", "correction", "previous", "readSelection"]);
+  if (obj.readSelection !== undefined && (obj.readSelection !== true || obj.drawing !== undefined || obj.correction !== undefined || obj.previous !== undefined)) return invalid();
   if (obj.drawing !== undefined && (obj.drawing !== true || obj.format !== "explainer")) return invalid();
   if (obj.interaction !== undefined && obj.drawing !== true) return invalid();
-  if (obj.correction !== undefined && !obj.drawing && obj.format !== "custom" && obj.format !== "argument") return invalid();
+  // A retry names the visuals already seen, and may be corrected in any format if it repeats one.
+  if (obj.correction !== undefined && !obj.drawing && obj.previous === undefined && obj.format !== "custom" && obj.format !== "argument") return invalid();
   return { ...(obj.drawing === true && { drawing: true }), ...(obj.readSelection === true && { readSelection: true }),
     ...(obj.interaction !== undefined && {interaction: oneOf(obj.interaction, ["drag","play","dragAndPlay"] as const)}),
-    ...(obj.correction !== undefined && { correction: literal(obj.correction, 300) }), source: literal(obj.source, MAX_ARTIFACT_SOURCE), guidance: literal(obj.guidance, MAX_ARTIFACT_GUIDANCE, true),
+    ...(obj.correction !== undefined && { correction: literal(obj.correction, 300) }),
+    ...(obj.previous !== undefined && { previous: literal(obj.previous, MAX_ARTIFACT_PREVIOUS) }), source: literal(obj.source, MAX_ARTIFACT_SOURCE), guidance: literal(obj.guidance, MAX_ARTIFACT_GUIDANCE, true),
     format: obj.format === "auto" ? "auto" as const : oneOf(obj.format, ARTIFACT_FORMATS) };
 }

@@ -22,6 +22,7 @@ import { NoteTable } from "./editor/NoteTable";
 import type { Settings } from "../types";
 import { captureVisualArtifact, insertVisualArtifact, NoteVisualArtifact, type VisualArtifactCapture } from "./editor/NoteVisualArtifact";
 import { VisualiseComposer, type VisualiseAnchor } from "./VisualiseComposer";
+import { VisualRetryContext } from "./VisualRetry";
 import { TablePicker } from "./editor/TablePicker";
 import { EditorInsertLayer } from "./editor/EditorInsertLayer";
 import { SlashMenu } from "./editor/SlashMenu";
@@ -621,6 +622,9 @@ export function RichNoteEditor({
   useEffect(() => { onThreadEditor?.(editor); return () => onThreadEditor?.(null); }, [editor, onThreadEditor]);
   const flowActive = useEditorState({ editor, selector: ({ editor: current }) => Boolean(current && getInlineFlow(current)) }) ?? false;
   useEffect(() => { onFlowActiveChange?.(flowActive); }, [flowActive, onFlowActiveChange]);
+  // A generated visual offers Retry only while this editor could accept the result.
+  const visualRetry = useMemo(() => settings && !flowActive && !chatReview
+    ? { settings, getWritingOrigins: () => writingOriginsRef.current?.() } : undefined, [settings, flowActive, chatReview]);
   useEffect(() => () => onFlowActiveChange?.(false), [onFlowActiveChange]);
   const hasBoard = useEditorState({ editor, selector: ({ editor: current }) => Boolean(current && containsNoteBoard(current.state.doc)) }) ?? false;
   const hasTicket = useEditorState({ editor, selector: ({ editor: current }) => Boolean(current && containsNoteTicket(current.state.doc)) }) ?? false;
@@ -2350,6 +2354,7 @@ export function RichNoteEditor({
             catch { return false; }
           },
         } : undefined}}>
+      <VisualRetryContext.Provider value={visualRetry}>
       <EditorContent
         editor={editor}
         data-voice-note-body="editor"
@@ -2373,6 +2378,7 @@ export function RichNoteEditor({
         }}
         onDrop={() => setImageDragActive(false)}
       />
+      </VisualRetryContext.Provider>
       </TicketContext.Provider>
 
       <NoteBlockControls editor={editor}

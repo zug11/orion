@@ -3875,12 +3875,14 @@ fn visual_artifact_input(raw: &str) -> Result<Value, String> {
                 | "drawing"
                 | "interaction"
                 | "correction"
+                | "previous"
                 | "readSelection"
         )
     }) || fields.get("readSelection").is_some_and(|flag| {
         flag.as_bool() != Some(true)
             || fields.contains_key("drawing")
             || fields.contains_key("correction")
+            || fields.contains_key("previous")
     }) || fields
         .get("drawing")
         .is_some_and(|flag| flag.as_bool() != Some(true) || format != "explainer")
@@ -3889,10 +3891,19 @@ fn visual_artifact_input(raw: &str) -> Result<Value, String> {
                 || !matches!(v.as_str(), Some("drag" | "play" | "dragAndPlay"))
         })
         || fields.get("correction").is_some_and(|v| {
-            (fields.get("drawing").is_none() && !matches!(format, "custom" | "argument"))
+            // A retry may be corrected in any format when it repeats an earlier visual.
+            (fields.get("drawing").is_none()
+                && !fields.contains_key("previous")
+                && !matches!(format, "custom" | "argument"))
                 || !v.as_str().is_some_and(|t| {
                     !t.trim().is_empty() && t.encode_utf16().count() <= 300 && clean_text(t)
                 })
+        })
+        // Host-written descriptions of visuals the reader has already seen.
+        || fields.get("previous").is_some_and(|v| {
+            !v.as_str().is_some_and(|t| {
+                !t.trim().is_empty() && t.encode_utf16().count() <= 600 && clean_text(t)
+            })
         })
         || source.trim().is_empty()
         || source.encode_utf16().count() > 12_000
@@ -4058,7 +4069,11 @@ async fn chat(
         let packet = visual_input
             .as_ref()
             .ok_or("Draw a passage before reviewing it.")?;
-        if visual_deltas.is_some() || packet["drawing"] != true || !packet["correction"].is_null() {
+        if visual_deltas.is_some()
+            || packet["drawing"] != true
+            || !packet["correction"].is_null()
+            || !packet["previous"].is_null()
+        {
             return Err("Invalid visual review request.".into());
         }
         review.validate(packet["source"].as_str().unwrap_or_default())?;
@@ -5471,6 +5486,49 @@ mod tests {
             assert!(visual_artifact_input(&invalid.to_string()).is_err());
         }
     }
+    #[test]
+    fn a_retry_names_bounded_earlier_visuals_and_can_be_corrected_in_any_format() {
+        let seen = "Cycle titled \"One frame per claw stroke\": cycle through Engage, Pull down\nQuiz titled \"Claw and shutter\": quiz";
+        let retry = json!({"source":"A claw pulls the film.", "guidance":"", "format":"auto", "previous":seen});
+        assert_eq!(visual_artifact_input(&retry.to_string()).unwrap(), retry);
+        let mut corrected = retry.clone();
+        corrected["format"] = json!("quiz");
+        corrected["correction"] = json!("This repeats an earlier visual.");
+        assert_eq!(
+            visual_artifact_input(&corrected.to_string()).unwrap(),
+            corrected
+        );
+        let drawing = json!({"source":"A claw pulls the film.", "guidance":"", "format":"explainer", "drawing":true, "previous":seen});
+        assert_eq!(
+            visual_artifact_input(&drawing.to_string()).unwrap(),
+            drawing
+        );
+        for (key, value) in [
+            ("previous", json!("")),
+            ("previous", json!("  ")),
+            ("previous", json!(["Cycle"])),
+            ("previous", json!("x".repeat(601))),
+            ("previous", json!("Cycle\u{0007}")),
+            ("readSelection", json!(true)),
+        ] {
+            let mut invalid = retry.clone();
+            invalid[key] = value;
+            assert!(visual_artifact_input(&invalid.to_string()).is_err());
+        }
+        for format in ["cycle", "linkedViews", "auto"] {
+            let unguided = visual_artifact_instructions(
+                &json!({"format":format,"guidance":"","previous":seen}),
+                false,
+            );
+            assert!(unguided.contains("\"previous\""));
+        }
+        let illustration = visual_artifact_instructions(
+            &json!({"format":"explainer","guidance":"","drawing":true,"previous":seen}),
+            false,
+        );
+        assert!(illustration.contains("\"previous\""));
+    }
+
     #[test]
     fn drawing_interaction_belongs_to_a_drawing_request() {
         for interaction in ["drag", "play", "dragAndPlay"] {

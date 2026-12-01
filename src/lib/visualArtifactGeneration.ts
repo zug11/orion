@@ -10,6 +10,10 @@ import { chatWithOrion } from "./storage";
 import { validateGeneratedCalculatorRanges } from "./visualArtifactCalculatorRanges";
 import { MAX_ARTIFACT_BYTES, MAX_ARTIFACT_GUIDANCE, parseArtifactGenerationInput, parseVisualArtifact,
   type ArtifactFormat, type DrawingInteraction, type VisualArtifact } from "./visualArtifacts";
+import { describePreviousVisuals, repeatsVisual } from "./visualRetry";
+
+/** A retry returned a visual the reader already has. */
+class RepeatedVisualError extends Error {}
 
 interface DrawingOptions {
   interaction?: DrawingInteraction;
@@ -20,6 +24,8 @@ interface DrawingOptions {
   onReviewFallback?: (message: string) => void;
   onPreview?: (artifact: VisualArtifact) => void;
   onHeading?: (heading: ChatVisualHeading) => void;
+  /** Visuals already generated for this request. A retry must differ from them. */
+  previous?: readonly VisualArtifact[];
 }
 
 export async function generatePassageIllustration(
@@ -35,7 +41,7 @@ async function drawSelection(
   const route = await resolveIllustrationModel(settings, signal);
   options.onModelSelected?.(route.label);
   const draft = await generate(selection, "explainer", guidance, route.settings, signal, true, options.onPreview,
-    options.onHeading, undefined, options.interaction ?? drawingInteraction(guidance));
+    options.onHeading, undefined, options.interaction ?? drawingInteraction(guidance), options.previous);
   if (signal.aborted) throw signal.reason;
   if (!options.review) return draft;
   options.onReviewStart?.();
@@ -53,12 +59,13 @@ export async function generateVisualArtifact(
   source: string, format: ArtifactFormat | "auto", guidance: string, settings: Settings, signal: AbortSignal,
   onPreview?: (artifact: VisualArtifact) => void, onHeading?: (heading: ChatVisualHeading) => void,
   onModelSelected?: (label: string) => void, onSourceProgress?: (message: string) => void,
+  previous?: readonly VisualArtifact[],
 ) {
   if ((format === "auto" || format === "explainer") && asksForIllustration(guidance)) {
-    return generatePassageIllustration(source, guidance, settings, signal, { onPreview, onHeading, onModelSelected, onSourceProgress });
+    return generatePassageIllustration(source, guidance, settings, signal, { onPreview, onHeading, onModelSelected, onSourceProgress, previous });
   }
   const selection = await prepareVisualSelection(source, format, guidance, settings, signal, onSourceProgress);
-  return generate(selection, format, guidance, settings, signal, false, onPreview, onHeading, onModelSelected);
+  return generate(selection, format, guidance, settings, signal, false, onPreview, onHeading, onModelSelected, undefined, previous);
 }
 
 export function asksForIllustration(guidance: string): boolean {
@@ -131,12 +138,14 @@ function checkSource(artifact: VisualArtifact, selection: VisualSelection) {
 async function generate(
   selection: VisualSelection, format: ArtifactFormat | "auto", guidance: string, settings: Settings, signal: AbortSignal,
   drawing: boolean, onPreview?: (artifact: VisualArtifact) => void, onHeading?: (heading: ChatVisualHeading) => void,
-  onModelSelected?: (label: string) => void, interaction?: DrawingInteraction,
+  onModelSelected?: (label: string) => void, interaction?: DrawingInteraction, previous?: readonly VisualArtifact[],
 ): Promise<VisualArtifact> {
   if (signal.aborted) throw signal.reason;
   const source = selection.text;
   const deferGeometry = !drawing && !settings.model.startsWith("claude-");
-  const packet = parseArtifactGenerationInput({ source, format, guidance, ...(drawing && {drawing}), ...(interaction && {interaction}) });
+  const seen = previous?.length ? describePreviousVisuals(previous) : undefined;
+  const packet = parseArtifactGenerationInput({ source, format, guidance, ...(drawing && {drawing}), ...(interaction && {interaction}),
+    ...(seen && { previous: seen }) });
   const controller = new AbortController();
   const cancel = () => controller.abort(signal.reason);
   signal.addEventListener("abort", cancel, { once: true });
@@ -197,10 +206,14 @@ async function generate(
           throw new ArgumentReadingError("Include reading with complete paragraph variants and a fallback in each argument block.");
         checkSource(artifact, selection);
         validateGeneratedCalculatorRanges(artifact);
+        if (previous?.length && repeatsVisual(artifact, previous))
+          throw new RepeatedVisualError("This repeats a visual the reader already has. Design a clearly different one with a new title.");
         return artifact;
       } catch (error) {
+        if (correction && error instanceof RepeatedVisualError)
+          throw new Error("Orion produced the same visual again. Retry once more, or generate it with guidance.");
         if (correction || controller.signal.aborted || !(error instanceof Error)) throw error;
-        if (!drawing) {
+        if (!drawing && !(error instanceof RepeatedVisualError)) {
           if (error instanceof ArtifactCompositionError && (format === "auto" || format === "custom")) requestedFormat = "custom";
           else if (error instanceof ArgumentReadingError && (format === "argument" ||
             (format === "auto" && document && typeof document === "object" && "format" in document && document.format === "argument"))) requestedFormat = "argument";
