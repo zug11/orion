@@ -1,0 +1,74 @@
+{
+  "version": "0.6.9",
+  "edition": "Whisper Medium",
+  "platform": "darwin-aarch64",
+  "bundle_id": "app.orion.knowledge",
+  "source_commit": "2d93d2c88ddc404a0f315689aafb0204ecd84916",
+  "developer_id_team": "NX592DPNHM",
+  "stamps": {
+    "orion-source.sha256": "d0955295ccf95bfc178d0327bb1b04208573d213d9cb050da75c2ff59f24d665",
+    "orion-renderer.sha256": "3ff6286cc7b4e68654b691dfd649dbeb28a8f9cf08a767b943e7a7e10fffe557"
+  },
+  "main_executable_sha256": "0f3b5d4bfe92f3a39b528b558eb2dcf5218cfb226c086f59c21c06f888c5d546",
+  "notarization": {
+    "app": {
+      "id": "451f7f2f-fef2-41fc-805f-f473219c9341",
+      "status": "Accepted"
+    },
+    "dmg": {
+      "id": "5c71ecd9-38de-47bf-afdf-6bfaef398687",
+      "status": "Accepted"
+    }
+  },
+  "app_and_dmg_stapled": true,
+  "app_and_dmg_gatekeeper": "accepted, Notarized Developer ID",
+  "copied_app_deep_strict_signature": "passed",
+  "artifacts": [
+    {
+      "artifact": "Orion-0.6.9.m-Apple-Silicon.dmg",
+      "bytes": 1509858876,
+      "sha256": "30731c8107e1b057d41879291db6afd8077b20aecb4c57052133edcbe2fabd10"
+    },
+    {
+      "artifact": "Orion-0.6.9-Apple-Silicon.app.tar.gz",
+      "bytes": 1507573657,
+      "sha256": "1884fdaac217ff1a3f382635ef44a72dc3cef34e5ce72f49b14620bd770378fd"
+    },
+    {
+      "artifact": "Orion-0.6.9-Apple-Silicon.app.tar.gz.sig",
+      "bytes": 448,
+      "sha256": "80a29abd0c21ecd2290b93ae62266a2a3025b9b950c2e1dd18db47780164494e"
+    },
+    {
+      "artifact": "Orion-0.6.9-SHA256SUMS.txt",
+      "bytes": 386,
+      "sha256": "00e8a7d887c26da636ba32c38fa59b2e9812bcd7ac0f6d38279dae56862e84ca"
+    },
+    {
+      "artifact": "latest.json",
+      "bytes": 1795,
+      "sha256": "0fa275bb717ee8811e5e75a69c38ad6edc27d3cbd403332e0c04ac89b6b0a8ea"
+    }
+  ],
+  "updater": {
+    "signature": "verified",
+    "signed_version": "0.6.9",
+    "extracted_archive_identity_signature_ticket_gatekeeper": "passed",
+    "installed_over_user_app": false,
+    "endpoint": "https://github.com/zug11/orion/releases/latest/download/latest.json"
+  },
+  "verification": {
+    "renderer_tests_passed": 4298,
+    "renderer_tests_skipped": 1,
+    "native_tests_passed": 378,
+    "native_tests_ignored": 8,
+    "mcp_tests_passed": 153,
+    "updater_signing_tests_passed": 8,
+    "renderer_typecheck_and_production_build": "passed",
+    "rustfmt_app_and_connector": "passed",
+    "copied_app_bundled_mcp_and_codex_protocol_harnesses": "passed",
+    "copied_app_whisper_ocr_downloader_and_deno_version_checks": "passed",
+    "bundled_mcp_prose_links_incoming_pagination_and_two_hop_path": "passed on an isolated vault fixture",
+    "renderer_at_normal_and_narrow_widths": "Home concept navigation, note backlinks, Space spelling and blank draft cleanup verified in browser"
+  }
+}
