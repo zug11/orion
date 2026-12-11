@@ -4645,6 +4645,8 @@ step; the renderer must be built once, fingerprinted once, and embedded once.
 The isolated renderer stage includes `script/patch_elevenlabs_client.mjs` so
 the normal prebuild hook applies and verifies the pinned voice SDK patch;
 include that script in the release source fingerprint.
+The renderer stage also copies the shared automatic-link word list from
+`src-tauri/shared/auto_link_stopwords.txt`, so desktop and MCP use the same list.
 Release builds sign `whisper.framework`, `orion-ocr`, `orion-whisper`, `yt-dlp`,
 Deno, the main Orion executable, and the outer app with one Developer ID
 Application identity, secure timestamps, and Hardened Runtime. The PyInstaller

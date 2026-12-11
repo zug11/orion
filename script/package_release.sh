@@ -352,6 +352,8 @@ build_renderer_in_staging() (
 
   cp -RX "$ROOT_DIR/src" "$build_dir/src"
   cp -RX "$ROOT_DIR/public" "$build_dir/public"
+  mkdir -p "$build_dir/src-tauri/shared"
+  cp "$ROOT_DIR/src-tauri/shared/auto_link_stopwords.txt" "$build_dir/src-tauri/shared/"
   # The renderer's prebuild hook applies the pinned ElevenLabs cancellation
   # patch. Keep that hook available in the isolated release build as well.
   mkdir -p "$build_dir/script"
