@@ -458,6 +458,7 @@ export interface ConceptStudioState {
 
 export interface AppSnapshot {
   schemaVersion: 1;
+  nameSpellings?: string;
   ticketCodes?: import('./lib/ticketCodes').TicketCodes;
   portableImport?: import('./lib/portableOrion').PortableImportIdentity;
   workspace: WorkspaceInfo;

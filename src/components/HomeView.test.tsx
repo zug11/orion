@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { createEmptySnapshot } from "../data/defaults";
 import { resolveThemePalette } from "../lib/theme";
@@ -19,6 +19,7 @@ describe("HomeView atmosphere", () => {
     render(<HomeView snapshot={snapshot} onOpenNote={open} onOpenConcept={vi.fn()}
       onNewNote={vi.fn()} onImport={vi.fn()} onOpenNotes={vi.fn()}
       onPatchTicket={vi.fn()} onRefreshOverview={vi.fn()} />);
+    expect(screen.queryByRole("region", { name: "Concepts" })).toBeNull();
     expect(screen.queryByText("Recent notes")).toBeNull();
     const strip = screen.getByLabelText("All notes, scroll horizontally");
     expect(strip).toHaveAttribute("tabindex", "0");
@@ -29,6 +30,43 @@ describe("HomeView atmosphere", () => {
     fireEvent.click(cards[7]);
     expect(open).toHaveBeenCalledWith("n0");
   });
+
+  it("browses the active Space's concepts without listing missing destinations", () => {
+    const snapshot = createEmptySnapshot("Research");
+    const labels = ["Water table", "Salinity", "Reeds", "Mangroves", "Habitat", "Floodplain", "Estuary"];
+    snapshot.notes = labels.map((title, index) => ({
+      id: `n${index}`, title, slug: `n${index}`, summary: "", body: "Field notes.",
+      aliases: [], tags: [], kind: "wiki", status: "ready", conceptIds: [`c${index}`],
+      sourceIds: [], createdAt: snapshot.updatedAt, updatedAt: snapshot.updatedAt,
+    }));
+    snapshot.concepts = snapshot.notes.map((note, index) => ({
+      id: `c${index}`, label: note.title, aliases: [], description: "", color: "#8798ff",
+      canonicalNoteId: note.id, noteIds: [note.id], autoLink: true,
+    }));
+    snapshot.concepts.push({
+      id: "missing", label: "Missing concept", aliases: [], description: "", color: "#8798ff",
+      canonicalNoteId: "outside", noteIds: ["outside"], autoLink: true,
+    });
+    const onOpenConcept = vi.fn();
+    render(<HomeView snapshot={snapshot} onOpenNote={vi.fn()} onOpenConcept={onOpenConcept}
+      onNewNote={vi.fn()} onImport={vi.fn()} onOpenNotes={vi.fn()} onRefreshOverview={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Browse 7 concepts" })).toBeVisible();
+    const section = within(screen.getByRole("region", { name: "Concepts" }));
+    const list = within(section.getByRole("list"));
+    expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual(labels.slice(1).reverse());
+    const showAll = section.getByRole("button", { name: "Show all 7 concepts" });
+    expect(showAll).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(showAll);
+    expect(showAll).toHaveAttribute("aria-expanded", "true");
+    expect(list.getAllByRole("listitem")).toHaveLength(7);
+    expect(list.queryByRole("button", { name: "Missing concept" })).toBeNull();
+    fireEvent.click(list.getByRole("button", { name: "Water table" }));
+    expect(onOpenConcept).toHaveBeenCalledWith("c0");
+    fireEvent.click(section.getByRole("button", { name: "Show fewer concepts" }));
+    expect(list.queryByRole("button", { name: "Water table" })).toBeNull();
+  });
+
   it("shows a local summary for one short note with or without AI configured", () => {
     const snapshot = createEmptySnapshot("Research");
     snapshot.notes = [{

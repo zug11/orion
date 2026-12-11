@@ -13,7 +13,7 @@ closed. They operate on the local vault without a provider call.
 | `orion_list_concepts` | Browse existing canonical vocabulary and aliases. |
 | `orion_get_concept` | Inspect a concept, its canonical article, and related notes. |
 | `orion_resolve_link` | Resolve a title or alias, reporting ambiguous destinations explicitly. |
-| `orion_get_related_notes` | Rank connections with stored-link, concept, and provenance reasons. |
+| `orion_get_related_notes` | Rank connections, including saved prose mentions. Use `direction: "incoming"` for backlinks. |
 | `orion_get_provenance` | Trace a note to preserved sources and other derived notes. |
 | `orion_list_tags` | Retrieve tag facets and exact note counts. |
 | `orion_list_tasks` | Retrieve Markdown checkboxes, source notes, versions, and line positions. |
@@ -26,7 +26,16 @@ closed. They operate on the local vault without a provider call.
 | `orion_find_duplicate_notes` | Identify exact body duplicates or normalized title matches. |
 | `orion_check_space_integrity` | Diagnose dangling references, duplicate IDs, and broken Orion links. |
 | `orion_get_recent_changes` | Retrieve current notes changed since a timestamp. |
-| `orion_get_link_path` | Find a bounded shortest directed connection path with cited steps. |
+| `orion_get_link_path` | Follow links, prose mentions, and stored relationships through a bounded, cited path. |
+
+## Follow links and find backlinks
+
+Read a note's `linksTo` and `linkedFrom` for stable destinations and citations.
+A plain-text mention that resolves to a unique note in the same Space carries
+`via: ["mention"]`. These links are derived from saved text, including older notes.
+To find references to a note, call `orion_get_related_notes` with that note's ID
+and `direction: "incoming"`, then follow `nextOffset` while keeping the same
+vault revision. For a multi-note connection, use `orion_get_link_path`.
 
 ## Read, then make a guarded edit
 

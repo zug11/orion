@@ -153,7 +153,7 @@ describe("App voice connection save barrier", () => {
     act(() => { selectVoice(); completion = runtime.chat!.onPrepareVoiceConnection!(request(), new AbortController().signal).catch(error => error); });
     let result: unknown; await act(async () => { result = await completion; });
     expect(result).toBe(failure);
-    expect(screen.queryByText("Couldn’t save")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry save" })).not.toBeInTheDocument();
     expect(runtime.disk!.spaces[0].settings.liveVoiceProvider).toBe("openai");
     // The ordinary queue remains usable after failure, and a fresh start can save.
     await act(async () => { await runtime.chat!.onPrepareVoiceConnection!(request(), new AbortController().signal); });
@@ -179,8 +179,8 @@ describe("App voice connection save barrier", () => {
     controller.abort(); const failure = new Error("Disk unavailable after stopping");
     let result: unknown; await act(async () => { held.reject(failure); result = await completion; });
     expect(result).toBe(failure);
-    expect(screen.getByText("Couldn’t save")).toBeInTheDocument();
-    expect(screen.getByText("Disk unavailable after stopping")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry save" })).toHaveAccessibleDescription(failure.message);
+    expect(document.querySelector(".toast")).toBeNull();
     expect(runtime.disk!.spaces[0].settings.liveVoiceProvider).toBe("openai");
   });
 

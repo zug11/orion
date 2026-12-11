@@ -212,14 +212,14 @@ export async function executeAssistantWorkflow(snapshot: AppSnapshot, request: A
       for (let index = 0; index < pending.length; index++) {
         await deps.assertCurrent(); await deps.progress(`Refreshing knowledge cluster ${index + 1} of ${pending.length}`);
         const result = await deps.organize(buildSpaceBlueprintRequest(snapshot, knowledge, pending[index].id));
-        knowledge = applySpaceBlueprintResult(knowledge, pending[index].id, result, timestamp());
+        knowledge = applySpaceBlueprintResult(knowledge, pending[index].id, result, timestamp(), snapshot.nameSpellings);
       }
       await deps.assertCurrent(); await deps.progress("Refreshing Across this Space");
       const result = await deps.organize(buildSpaceRootRequest(snapshot, knowledge));
       await deps.assertCurrent();
       const now = timestamp();
       const overview = applySpaceOverviewResult(snapshot, result, now);
-      const completed = applySpaceRootResult(knowledge, result, now);
+      const completed = applySpaceRootResult(knowledge, result, now, snapshot.nameSpellings);
       return savedResult(snapshot, { ...snapshot, spaceOverview: overview, spaceKnowledge: completed, updatedAt: now }, { overview });
     }
   }

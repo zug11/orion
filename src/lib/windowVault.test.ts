@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createEmptyVault } from "../data/defaults";
 import type { Note, OrionVault } from "../types";
 import { mergeWindowVault, persistWindowVault, preserveWindowNavigation, vaultValuesEqual, WindowVaultConflict } from "./windowVault";
+import { removeDepartedEmptyNotes } from "./emptyNotes";
 import { applyChatResult } from "./chat";
 import { mergeNoteWritingOrigins } from "./writingOrigins";
 import { createChatThread, deleteChatThread, LEGACY_CHAT_THREAD_ID } from "./chatThreads";
@@ -223,22 +224,52 @@ describe("shared vault, independent windows", () => {
     expect(preserveWindowNavigation(remote, local).spaces[0].activeNoteId).toBe("one");
   });
 
-  it("retries an atomic revision race against fresh disk data", async () => {
-    const base = fixture(), local = copy(base); let disk = copy(base), attempts = 0;
-    local.spaces[0].notes[0].body = "Mine";
-    const saved = await persistWindowVault(base, local, {
-      load: async () => copy(disk),
-      save: async (next, revision) => {
-        if (attempts++ === 0) {
-          disk.spaces[0].notes[1].body = "Concurrent edit";
-          disk.updatedAt = "2026-09-07T00:00:00.001Z";
-          throw new Error("ORION_VAULT_CONFLICT");
-        }
-        expect(revision).toBe(disk.updatedAt); disk = next;
-      },
-    });
-    expect(saved.spaces[0].notes.map((n) => n.body)).toEqual(["Mine", "Concurrent edit"]);
-    expect(attempts).toBe(2);
+  it("paces repeated revision races and reloads the winning writer's latest edit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const base = fixture(), local = copy(base);
+      let disk = copy(base);
+      let attempts = 0;
+      local.spaces[0].notes[0].body = "Mine";
+      const saving = persistWindowVault(base, local, {
+        load: async () => copy(disk),
+        save: async (next, revision) => {
+          expect(revision).toBe(disk.updatedAt);
+          attempts++;
+          if (attempts <= 4) {
+            disk.spaces[0].notes[1].body = `Concurrent edit ${attempts}`;
+            disk.updatedAt = `2026-09-07T00:00:00.00${attempts}Z`;
+            throw new Error("ORION_VAULT_CONFLICT");
+          }
+          disk = next;
+        },
+      });
+      await vi.advanceTimersByTimeAsync(49);
+      expect(attempts).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts).toBe(2);
+      await vi.runAllTimersAsync();
+      const saved = await saving;
+      expect(saved.spaces[0].notes.map((note) => note.body)).toEqual(["Mine", "Concurrent edit 4"]);
+      expect(attempts).toBe(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps an empty draft when it has a legacy incoming link or an authored heading layout", () => {
+    const vault = fixture();
+    const [draft, other] = vault.spaces[0].notes;
+    Object.assign(draft, { title: "", body: "", slug: "untitled-draft" });
+    const departure = { spaceId: vault.activeSpaceId, noteId: draft.id, updatedAt: draft.updatedAt, lastOpenedAt: draft.lastOpenedAt };
+    const original = other.body;
+    other.body = "[[note:untitled-draft|The draft]]";
+    expect(removeDepartedEmptyNotes(vault, [departure])).toBe(vault);
+    other.body = original;
+    draft.headingLayout = "none";
+    expect(removeDepartedEmptyNotes(vault, [departure])).toBe(vault);
+    draft.headingLayout = undefined;
+    expect(removeDepartedEmptyNotes(vault, [departure]).spaces[0].notes.map(({ id }) => id)).toEqual([other.id]);
   });
 
   it("does not apply a conflict choice to a newer unseen version", async () => {

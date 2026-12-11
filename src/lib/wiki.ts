@@ -11,6 +11,44 @@ import type {
 } from "../types";
 import { splitMarkdownFrontmatter, stripMarkdownComments } from "./markdown";
 import { visibleNoteTags } from "./noteMetadata";
+import commonAutoLinkWords from "../../src-tauri/shared/auto_link_stopwords.txt?raw";
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkGfm from "remark-gfm";
+
+const commonAutoLinkWordSet = new Set(commonAutoLinkWords.trim().split(/\s+/));
+const referenceParser = unified().use(remarkParse).use(remarkGfm);
+const referenceBodies = new WeakMap<Note, string>();
+
+type ReferenceNode = {
+  type: string;
+  position?: { start: { offset?: number }; end: { offset?: number } };
+  children?: ReferenceNode[];
+};
+
+function referenceMarkdown(note: Note): string {
+  const cached = referenceBodies.get(note);
+  if (cached !== undefined) return cached;
+  const text = stripMarkdownComments(splitMarkdownFrontmatter(note.body).content);
+  const ranges: ProtectedRange[] = [];
+  function visit(node: ReferenceNode) {
+    if (["code", "inlineCode", "html", "image", "imageReference", "linkReference", "definition"].includes(node.type)) {
+      const { start, end } = node.position ?? {};
+      if (start?.offset !== undefined && end?.offset !== undefined) ranges.push({ start: start.offset, end: end.offset });
+      return;
+    }
+    node.children?.forEach(visit);
+  }
+  visit(referenceParser.parse(text));
+  let cursor = 0;
+  const body = ranges.map(({ start, end }) => {
+    const before = text.slice(cursor, start);
+    cursor = end;
+    return `${before}\u0000`;
+  }).join("") + text.slice(cursor);
+  referenceBodies.set(note, body);
+  return body;
+}
 
 export interface AutoLinkOptions {
   excludeConceptIds?: ReadonlySet<string>;
@@ -404,30 +442,31 @@ export function getBacklinks(
     "notes" | "concepts" | "relationships"
   >,
 ): Backlink[] {
-  const targetConceptIds = new Set(
-    snapshot.concepts
-      .filter((concept) => concept.noteIds.includes(targetNoteId))
-      .map((concept) => concept.id),
-  );
+  const targetConceptIds = new Set(snapshot.concepts.filter((concept) => {
+    const target = resolveConceptDestination(concept, snapshot.notes);
+    return target.kind === "note" && target.noteId === targetNoteId;
+  }).map((concept) => concept.id));
   const backlinks = new Map<string, Backlink>();
 
   for (const note of snapshot.notes) {
     if (note.id === targetNoteId) {
       continue;
     }
-    const body = splitMarkdownFrontmatter(note.body).content;
+    const body = referenceMarkdown(note);
 
     const explicitLink = resolveWikiLinks(
       body,
       snapshot.notes,
       snapshot.concepts,
-    ).find((link) => link.noteIds.includes(targetNoteId));
+    ).find((link) => !link.ambiguous && (link.conceptId
+      ? targetConceptIds.has(link.conceptId)
+      : link.noteIds.length === 1 && link.noteIds[0] === targetNoteId));
 
     if (explicitLink) {
       backlinks.set(note.id, {
         noteId: note.id,
         title: note.title,
-        excerpt: makeExcerpt(body, explicitLink.label),
+        excerpt: makeExcerpt(body.replace(/\u0000/g, " "), explicitLink.label),
         matchedText: explicitLink.label,
         conceptId: explicitLink.conceptId,
         kind: "explicit",
@@ -446,7 +485,7 @@ export function getBacklinks(
       backlinks.set(note.id, {
         noteId: note.id,
         title: note.title,
-        excerpt: makeExcerpt(body, mention.text),
+        excerpt: makeExcerpt(body.replace(/\u0000/g, " "), mention.text),
         matchedText: mention.text,
         conceptId: mention.conceptId,
         kind: "mention",
@@ -455,14 +494,9 @@ export function getBacklinks(
   }
 
   for (const relationship of snapshot.relationships) {
-    const otherNoteId =
-      relationship.toNoteId === targetNoteId
-        ? relationship.fromNoteId
-        : relationship.fromNoteId === targetNoteId
-          ? relationship.toNoteId
-          : null;
+    const otherNoteId = relationship.toNoteId === targetNoteId ? relationship.fromNoteId : null;
 
-    if (!otherNoteId || backlinks.has(otherNoteId)) {
+    if (!otherNoteId || otherNoteId === targetNoteId || backlinks.has(otherNoteId)) {
       continue;
     }
     const note = snapshot.notes.find((candidate) => candidate.id === otherNoteId);
@@ -744,7 +778,7 @@ function getCompiledLinkMatcher(
     for (const [index, rawPhrase] of phrases.entries()) {
       const phrase = rawPhrase.trim();
       const normalizedPhrase = normalize(phrase);
-      if (!phrase || seen.has(normalizedPhrase)) {
+      if (!phrase || commonAutoLinkWordSet.has(normalizedPhrase) || seen.has(normalizedPhrase)) {
         continue;
       }
       seen.add(normalizedPhrase);

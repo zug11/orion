@@ -29,11 +29,13 @@ vi.mock("./lib/useResolvedTheme", async () => {
 });
 vi.mock("./lib/useThemeIcon", () => ({ useThemeIcon: () => ({ mark: "", message: null }) }));
 vi.mock("./lib/assistant/executor", () => ({ startAssistantExecutor: () => () => undefined }));
-vi.mock("./components/Sidebar", () => ({ Sidebar: ({ spaces, onSwitchSpace, onCreateSpace }: {
+vi.mock("./components/Sidebar", () => ({ Sidebar: ({ spaces, onSwitchSpace, onCreateSpace, onViewChange }: {
   spaces: Array<{ workspace: { id: string; name: string } }>;
   onSwitchSpace: (id: string) => void;
   onCreateSpace: (name: string) => void;
+  onViewChange: (view: "home") => void;
 }) => <nav>
+  <button onClick={() => onViewChange("home")}>Home</button>
   {spaces.map(space => <button key={space.workspace.id} onClick={() => onSwitchSpace(space.workspace.id)}>Switch {space.workspace.name}</button>)}
   <button onClick={() => onCreateSpace("Blank project")}>Create Space</button>
 </nav> }));
@@ -217,6 +219,27 @@ describe("external MCP changes with a note already open", () => {
     await waitFor(() => expect(runtime.disk!.spaces[0].notes).toHaveLength(2));
     expect(runtime.disk!.spaces[0].notes[0]).toMatchObject({ title: "", summary: "", body: "" });
   });
+
+  it("discards a blank note on leaving while protecting one that gained external content", async () => {
+    await launch();
+    const createBlank = async () => {
+      fireEvent.keyDown(window, { key: "n", metaKey: true });
+      await screen.findByPlaceholderText("Title");
+      await waitFor(() => expect(runtime.disk!.spaces[0].notes).toHaveLength(2));
+      return diskNote().id;
+    };
+    const blank = await createBlank();
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    await waitFor(() => expect(runtime.disk!.spaces[0].notes.some((note) => note.id === blank)).toBe(false));
+
+    const protectedDraft = await createBlank();
+    externalUpdate({ body: "Another window wrote this before departure." });
+    const previousReads = runtime.load.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    await waitFor(() => expect(runtime.load.mock.calls.length).toBeGreaterThan(previousReads));
+    expect(runtime.disk!.spaces[0].notes.find((note) => note.id === protectedDraft)?.body).toBe("Another window wrote this before departure.");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
   it("coalesces short typing pauses while checkpointing continuous typing within five seconds", async () => {
     const editor = await launch();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
@@ -236,6 +259,51 @@ describe("external MCP changes with a note already open", () => {
       expect(openEditor()).toBe(editor);
     } finally { vi.useRealTimers(); }
   });
+
+  it("offers one quiet retry for repeated autosave failures and saves the latest draft", async () => {
+    const editor = await launch();
+    const failure = new Error("The disk is full.");
+    runtime.save.mockRejectedValueOnce(failure).mockRejectedValueOnce(failure);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    try {
+      appendInEditor(editor, localAddition);
+      await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+      const retry = screen.getByRole("button", { name: "Retry save" });
+      expect(retry).toHaveAccessibleDescription(failure.message);
+      expect(retry.closest("header")).toHaveClass("topbar");
+      expect(document.querySelector(".toast")).toBeNull();
+      expect(document.querySelector(".save-state")).toBeNull();
+
+      appendInEditor(editor, " Still writing.");
+      await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+      expect(screen.getByRole("button", { name: "Retry save" })).toBe(retry);
+      expect(runtime.save).toHaveBeenCalledTimes(2);
+      expect(diskNote().body).toBe(originalBody);
+      expect(editor.getMarkdown()).toBe(originalBody + localAddition + " Still writing.");
+
+      await act(async () => { fireEvent.click(retry); });
+      expect(diskNote().body).toBe(originalBody + localAddition + " Still writing.");
+      expect(screen.queryByRole("button", { name: "Retry save" })).not.toBeInTheDocument();
+      expect(document.querySelector(".save-state")).toBeInTheDocument();
+      expect(openEditor()).toBe(editor);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("does not write back another window's save just to persist this window's view", async () => {
+    const editor = await launch();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    try {
+      for (let i = 0; i < 2; i++) {
+        runtime.disk!.spaces[0].activeNoteId = null;
+        runtime.disk!.updatedAt = new Date(Date.parse(runtime.disk!.updatedAt) + 1).toISOString();
+        await act(async () => { await emit("orion-vault-changed", {}); });
+        await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+      }
+      expect(runtime.save).not.toHaveBeenCalled();
+      expect(openEditor()).toBe(editor);
+    } finally { vi.useRealTimers(); }
+  });
+
   it.each(["focus", "native"])("refreshes the retained rich editor through %s and preserves the remote addition in a subsequent prose save", async signal => {
     const editor = await launch();
     const body = originalBody + remoteAddition;
@@ -280,6 +348,7 @@ describe("external MCP changes with a note already open", () => {
     expect(runtime.save).not.toHaveBeenCalled();
     expect(diskNote().body).toBe(body);
     expect(editor.getMarkdown()).toBe(originalBody + localAddition);
+    expect(document.querySelector(".toast")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Use other window’s changes" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

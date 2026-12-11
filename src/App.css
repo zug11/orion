@@ -1674,7 +1674,7 @@ kbd {
     minmax(90px, 1fr)
     auto
     minmax(260px, 390px)
-    minmax(90px, 1fr);
+    minmax(var(--topbar-actions-min, 90px), 1fr);
   height: var(--topbar-height);
   align-items: center;
   gap: 16px;
@@ -1922,6 +1922,21 @@ kbd {
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
+}
+
+.topbar:has(.window-save-retry) {
+  --topbar-actions-min: max-content;
+}
+
+.window-save-retry {
+  flex: none;
+  padding-inline: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.window-save-retry svg {
+  color: var(--gold);
 }
 
 /* Generic view headings */
@@ -2237,7 +2252,7 @@ kbd {
   backdrop-filter: blur(8px);
 }
 
-.hero-stat-row > span {
+.hero-stat-row > :is(span, button) {
   display: grid;
   min-width: 82px;
   gap: 1px;
@@ -2249,8 +2264,22 @@ kbd {
   text-transform: uppercase;
 }
 
-.hero-stat-row > span + span {
+.hero-stat-row > * + * {
   border-left: 1px solid var(--line);
+}
+
+.hero-stat-row > button {
+  background: transparent;
+  text-align: left;
+}
+
+.hero-stat-row > button span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hero-stat-row > button:hover {
+  color: var(--text);
 }
 
 .hero-stat-row strong {
@@ -2415,6 +2444,58 @@ kbd {
 
 .home-section {
   margin-top: 40px;
+}
+
+.home-concepts .section-heading {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.home-concepts .section-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 560;
+}
+
+.home-concept-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(11.5rem, 30%)), 1fr));
+  gap: 0 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-concept-list li {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+
+.home-concept-list button {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 5px;
+  border-radius: 6px;
+  color: var(--text-soft);
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.home-concept-list button:hover {
+  color: var(--text);
+  background: var(--surface-1);
+}
+
+.home-concept-list button svg {
+  flex: none;
+  color: var(--muted);
 }
 
 .recent-grid {
@@ -7975,6 +8056,14 @@ button.source-citation-marker:focus-visible {
 .prompt-setting textarea:focus {
   border-color: color-mix(in srgb, var(--periwinkle) 38%, var(--line));
   box-shadow: 0 0 0 3px var(--periwinkle-wash);
+}
+
+.space-name-spellings > small {
+  color: var(--muted);
+}
+
+.space-name-spellings > button {
+  align-self: flex-start;
 }
 
 .saved-voices-setting select {
@@ -14357,7 +14446,7 @@ button.source-citation-marker:focus-visible {
       minmax(68px, 1fr)
       auto
       minmax(220px, 350px)
-      minmax(76px, 1fr);
+      minmax(var(--topbar-actions-min, 76px), 1fr);
   }
 
   .app-shell.with-context {
@@ -14643,7 +14732,7 @@ button.source-citation-marker:focus-visible {
     justify-content: stretch;
   }
 
-  .hero-stat-row > span {
+  .hero-stat-row > :is(span, button) {
     min-width: 0;
     flex: 1;
   }

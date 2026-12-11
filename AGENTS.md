@@ -145,6 +145,14 @@ These product decisions are intentional:
   immediately restores the ordinary microphone button without a notice timer.
   With no configured connection (API key or ChatGPT plan) for the selected provider, skip AI cleanup entirely and insert
   only the local Whisper transcript; keep the original recovery copy local.
+  Settings → Transcription offers a bounded, optional Space `nameSpellings`
+  list. Each line gives a preferred name and optional explicit variants. Take
+  the list from the originating Space at recording start and apply it locally
+  to the text sent for cleanup. Preserve the original transcription for archive,
+  recovery, and no-provider insertion. Use the same spellings in the Space
+  overview and cluster synthesis. Saving spellings corrects the generated
+  overview in that Space and invalidates in-flight synthesis. Authored notes and
+  preserved sources are never rewritten by the list.
 - To-do items use portable Markdown task lists inside ordinary notes. Home
   derives a scrollable To-dos section for ordinary checklists in the active Space, including source
   note and best matching canonical concept; do not add a parallel task schema.
@@ -251,6 +259,11 @@ These product decisions are intentional:
   backdrop dimming and 18px blur apply behind the dialog, never through it.
   `HomeTickets.tsx` owns this presentation; ordinary checkbox completion and
   ticket changes use the same guarded note update path.
+  Between the context cards and Continue exploring, Home shows an alphabetical
+  Concepts list when the active Space has concept records with live note
+  destinations. The hero's concept count links to the list. Show the first six
+  entries with a disclosure for larger lists. Open concepts through the same
+  destination resolver as inline links and local search.
   Continue exploring has no Recent notes heading or three-note limit. Show every
   active-Space note in a keyboard-focusable horizontal strip, newest updated
   first, with contained horizontal overflow and offscreen rendering containment.
@@ -413,6 +426,12 @@ These product decisions are intentional:
   concepts, relationships, source/import references, dead Orion link marks,
   navigation state, and affected transient AI jobs without deleting the
   surviving prose around a removed link.
+  Leaving a genuinely empty untitled note through library navigation discards
+  it quietly. Check the latest merged revision for an unchanged blank title,
+  subtitle and body, ordinary note status, and absence of authored metadata,
+  references or a live dictation. Dispose only the note that was left, never
+  scan for and bulk-delete existing drafts. Remove its transient history entry
+  after the guarded save. A concurrent edit or reference keeps the note.
 - Every imported source can be deleted from the Sources index or its preserved
   source viewer after confirmation. Deletion removes that provenance ID from
   notes, relationships, and dormant compatibility cards without deleting the
@@ -994,9 +1013,15 @@ competing text or deletion/edit changes require a visible choice. A choice is
 bound to the displayed disk revision, and must not overwrite a later unseen
 revision. Pending typing during a save is rebased as subsequent local edits.
 Every write still uses `vault.lock`, the expected revision, and atomic file
-replacement. Retries are bounded; failed writes leave local edits available.
+replacement. The save queue retries revision races with bounded delays and
+reloads the latest disk revision on each attempt. An autosave waits while a
+write is pending. If autosave still fails, the live draft stays in its window
+and the toolbar offers Retry save until the library is saved. Overlapping
+edits surface through the conflict dialog. The note's ordinary autosave badge
+hides while either problem is waiting for a response.
 Native save/workflow events refresh other windows without changing their
-navigation; browser preview uses storage events and Web Locks. An external
+navigation, and retaining a different view after a refresh does not schedule a
+save by itself. Browser preview uses storage events and Web Locks. An external
 refresh must recheck the save queue and persisted base after its asynchronous
 read. If a save started or the base advanced during that read, discard the
 result and retry against fresh disk data after saving settles. A delayed read
@@ -1082,11 +1107,22 @@ Preserve these trust boundaries:
 - Successful note detail, create, and update results expose `linksTo` and
   `linkedFrom` as bounded, deduplicated Space-local note relationships. Derive
   them from explicit Orion note/concept links, the note's stored concept
-  associations, legacy wiki links, and directed persisted relationships. Each
+  associations, legacy wiki links, directed persisted relationships, and saved
+  prose mentions that resolve to a unique automatic concept destination. Include
+  `via: ["mention"]` for a prose edge. Each
   related-note entry contains only its stable ID, title, Orion URL, citation,
   and derivation kinds; never duplicate another note body. Cap each direction
   at 50, report truncation explicitly, and keep browse/search discovery results
   compact. Advertise this contract through those tools' MCP output schemas.
+  `orion_get_related_notes` accepts `direction: "incoming"` for paginated
+  backlinks, and `orion_get_link_path` follows the same mention edges. Space
+  counts include derived directed edges without storing them in the vault and
+  indicate when the bounded scan is incomplete. The working view masks completed
+  work before mention detection. Do not derive mention edges from code, frontmatter,
+  comments, image markup, links to other destinations, or bare URLs.
+  MCP-created notes can use their saved titles and aliases before the renderer
+  has reconciled concepts. A declared concept owns its phrases, including when
+  its automatic links are disabled or its destination is ambiguous.
 - Create, update, and delete only inside the exact supplied `space_id`. Note
   deletion must clean source, concept, relationship, and import-draft IDs.
 - A content-changing MCP create, update, or delete marks an existing living
@@ -2995,6 +3031,10 @@ Concepts are reconciled from:
 - phrases explicitly taught with the editor's Link tool.
 
 Tags are excluded. Do not seed, merge, or auto-link a concept from `Note.tags`.
+Common standalone words in `src-tauri/shared/auto_link_stopwords.txt` stay
+plain in automatic matching. Exact search, explicit links and longer phrases
+still use the ordinary vocabulary. Note Connections and MCP expose incoming
+references by canonical destination rather than substring matching.
 
 The editor exposes **Link** beside a text selection without an AI key. The
 formatting toolbar and Cmd+K remain secondary ways to open the same anchored

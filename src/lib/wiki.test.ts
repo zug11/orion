@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptySnapshot } from "../data/defaults";
 import type { AppSnapshot, Concept, Note } from "../types";
+import stopwords from "../../src-tauri/shared/auto_link_stopwords.txt?raw";
 import {
   decorateAutoLinks,
   getBacklinks,
@@ -239,15 +240,34 @@ describe("wiki resolution", () => {
 describe("wiki discovery helpers", () => {
   const snapshot = createWikiFixture();
 
-  it("finds explicit and semantic backlinks", () => {
+  it("finds explicit backlinks without resolving ambiguous mentions to a single note", () => {
     const backlinks = getBacklinks("note-orion-spacecraft", snapshot);
 
     expect(backlinks.some((link) => link.noteId === "note-artemis-program")).toBe(
       true,
     );
     expect(backlinks.some((link) => link.noteId === "note-orion-hub")).toBe(
-      true,
+      false,
     );
+  });
+
+  it("leaves common words plain while explicit links to their pages still count", () => {
+    const space = createEmptySnapshot("Story");
+    const template = snapshot.notes[0];
+    space.notes = [
+      { ...template, id: "new", title: "New", body: "" },
+      { ...template, id: "mira", title: "Mira", body: "" },
+      { ...template, id: "origin", title: "Scene", body: "New plans for Mira." },
+      { ...template, id: "code", title: "Example", body: "~~~\nMira\n~~~\n\n<!-- Mira -->\n\nMiraville." },
+      { ...template, id: "explicit", title: "Link", body: "[Open the note](orion-note://new)." },
+    ];
+    space.concepts = [
+      makeConcept({ id: "new", label: "New", canonicalNoteId: "new", noteIds: ["new"] }),
+      makeConcept({ id: "mira", label: "Mira", canonicalNoteId: "mira", noteIds: ["mira"] }),
+    ];
+    expect(decorateAutoLinks("New and new. Mira!", space.concepts).filter((segment) => segment.type === "concept").map(({ text }) => text)).toEqual(["Mira"]);
+    expect(getBacklinks("mira", space).map(({ noteId }) => noteId)).toEqual(["origin"]);
+    expect(getBacklinks("new", space).map(({ noteId, kind }) => [noteId, kind])).toEqual([["explicit", "explicit"]]);
   });
 
   it("searches notes and ambiguous concepts together", () => {
@@ -491,11 +511,12 @@ describe("automatic link matching at scale", () => {
       : /['‘’]/u.test(character) ? "['‘’]"
       : character.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")).join("");
   function oracle(text: string, concepts: readonly Concept[]): string[] {
+    const commonWords = new Set(stopwords.trim().split(/\s+/));
     const candidates = concepts.filter((item) => item.autoLink).flatMap((item) => {
       const seen = new Set<string>();
       return [item.label, ...item.aliases].flatMap((raw, index) => {
         const phrase = raw.trim();
-        if (!phrase || seen.has(normalized(phrase))) return [];
+        if (!phrase || commonWords.has(normalized(phrase)) || seen.has(normalized(phrase))) return [];
         seen.add(normalized(phrase));
         return [{ phrase, concept: item, isLabel: index === 0, pattern: new RegExp(phrasePattern(phrase), "iuy") }];
       });

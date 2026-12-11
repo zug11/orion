@@ -6,11 +6,11 @@ import {
   PanelRightClose,
   Quote,
 } from "../lib/icons";
-import { markdownToPlainText } from "../lib/wiki";
+import { getBacklinks } from "../lib/wiki";
 import type { AppSnapshot, Note, Relationship } from "../types";
 import { displayNoteTitle, editableNoteSubtitle } from "../lib/noteMetadata";
 import { writingCredit } from "../lib/writingOrigins";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 interface ContextPanelProps {
   note: Note | null;
@@ -18,21 +18,6 @@ interface ContextPanelProps {
   onOpenNote: (noteId: string) => void;
   onOpenSource: (sourceId: string) => void;
   onClose: () => void;
-}
-
-function plainBody(body: string) {
-  return markdownToPlainText(body);
-}
-
-function excerptAround(body: string, term: string) {
-  const plain = plainBody(body);
-  const index = plain.toLocaleLowerCase().indexOf(term.toLocaleLowerCase());
-  if (index < 0) return plain.slice(0, 140);
-  const start = Math.max(0, index - 48);
-  const end = Math.min(plain.length, index + term.length + 88);
-  return `${start > 0 ? "…" : ""}${plain.slice(start, end)}${
-    end < plain.length ? "…" : ""
-  }`;
 }
 
 function argumentConnectionText(relationship: Relationship, noteId: string): string | undefined {
@@ -55,6 +40,10 @@ export function ContextPanel({
   onClose,
 }: ContextPanelProps) {
   const panelRef = useRef<HTMLElement>(null);
+  const noteId = note?.id;
+  const { notes, concepts, relationships } = snapshot;
+  const backlinks = useMemo(() => noteId ? getBacklinks(noteId, { notes, concepts, relationships }) : [], [noteId, notes, concepts, relationships]);
+  const notesById = useMemo(() => new Map(notes.map((item) => [item.id, item])), [notes]);
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -95,11 +84,7 @@ export function ContextPanel({
     );
   }
 
-  const concepts = snapshot.concepts.filter((concept) =>
-    note.conceptIds.includes(concept.id),
-  );
   const credit = writingCredit(note);
-  const terms = [note.title, ...note.aliases, ...concepts.flatMap((item) => [item.label, ...item.aliases])].filter((term) => term.trim());
   const argumentConnections = new Map<string, Set<string>>();
   for (const relationship of snapshot.relationships) {
     const otherId = relationship.fromNoteId === note.id ? relationship.toNoteId
@@ -111,15 +96,6 @@ export function ContextPanel({
     descriptions.add(text);
     argumentConnections.set(otherId, descriptions);
   }
-  const backlinks = snapshot.notes
-    .filter(
-      (candidate) =>
-        candidate.id !== note.id &&
-        terms.some((term) =>
-          candidate.body.toLocaleLowerCase().includes(term.toLocaleLowerCase()),
-        ),
-    )
-    .slice(0, 12);
   const sources = snapshot.sources.filter((source) =>
     note.sourceIds.includes(source.id),
   );
@@ -136,7 +112,7 @@ export function ContextPanel({
     );
   const related = snapshot.notes
     .filter((candidate) => relatedIds.includes(candidate.id))
-    .filter((candidate) => !backlinks.some((backlink) => backlink.id === candidate.id))
+    .filter((candidate) => !backlinks.some((backlink) => backlink.noteId === candidate.id))
     .slice(0, 12);
 
   return (
@@ -173,27 +149,23 @@ export function ContextPanel({
         <div className="backlink-list">
           {backlinks.length ? (
             backlinks.map((backlink) => {
-              const term =
-                terms.find((candidate) =>
-                  backlink.body
-                    .toLocaleLowerCase()
-                    .includes(candidate.toLocaleLowerCase()),
-                ) ?? note.title;
+              const referencedNote = notesById.get(backlink.noteId);
+              if (!referencedNote) return null;
               return (
                 <button
                   type="button"
-                  key={backlink.id}
-                  onClick={() => onOpenNote(backlink.id)}
+                  key={backlink.noteId}
+                  onClick={() => onOpenNote(backlink.noteId)}
                 >
                   <span>
-                    <strong>{displayNoteTitle(backlink)}</strong>
+                    <strong>{displayNoteTitle(referencedNote)}</strong>
                     <ArrowUpRight size={12} />
                   </span>
                   <small>
                     <Quote size={10} />
-                    {excerptAround(backlink.body, term)}
+                    {backlink.excerpt}
                   </small>
-                  {[...(argumentConnections.get(backlink.id) ?? [])].map((connection) => (
+                  {[...(argumentConnections.get(backlink.noteId) ?? [])].map((connection) => (
                     <small className="context-argument-reason" key={connection}>{connection}</small>
                   ))}
                 </button>

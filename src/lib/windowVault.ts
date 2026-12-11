@@ -3,6 +3,7 @@ import { writingOrigins } from "./writingOrigins";
 import { allocateTicketCodes } from './ticketCodes';
 import type { ConceptStudioState, ChatThread, StudioMessage, OrionVault } from "../types";
 import { messageChatThreadId } from "./chatThreads";
+import { removeDepartedEmptyNotes, type EmptyNoteDeparture } from "./emptyNotes";
 
 export type ConflictChoice = "local" | "remote";
 
@@ -191,13 +192,16 @@ export function nextVaultRevision(...previous: string[]): string {
   return new Date(Math.max(Date.now(), ...previous.map((revision) => Date.parse(revision) + 1 || 0))).toISOString();
 }
 
+const revisionRetryDelays = [50, 150, 350, 750, 1_500];
+
 export async function persistWindowVault(
   base: OrionVault | null,
   local: OrionVault,
   storage: Persistence,
   resolution?: { choice: ConflictChoice; revision: string },
+  emptyNoteDepartures?: () => readonly EmptyNoteDeparture[],
 ): Promise<OrionVault> {
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (const retryDelay of [...revisionRetryDelays, null]) {
     const latest = await storage.load();
     if (base && !latest) throw new Error("The Orion library was removed. Your unsaved changes remain in this window.");
     const choice = resolution?.revision === latest?.updatedAt ? resolution?.choice : undefined;
@@ -205,6 +209,7 @@ export async function persistWindowVault(
     if (!base && latest) {
       throw new Error("Another window created the library first. Reload Orion before editing this window.");
     }
+    if (emptyNoteDepartures) merged = removeDepartedEmptyNotes(merged, emptyNoteDepartures());
     merged = allocateTicketCodes(merged, latest ?? undefined);
     if (latest && same(merged, latest)) return latest;
     merged = {
@@ -216,7 +221,10 @@ export async function persistWindowVault(
       return merged;
     } catch (error) {
       if (!String(error).includes("ORION_VAULT_CONFLICT")) throw error;
+      if (retryDelay === null) break;
+      // Give the competing writer time to finish before loading the next revision.
+      await new Promise<void>((resolve) => setTimeout(resolve, retryDelay));
     }
   }
-  throw new Error("Other Orion windows are still saving. Your changes remain here; try saving again.");
+  throw new Error("Another writer is still saving to your library. Your changes are still in this window.");
 }

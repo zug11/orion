@@ -395,27 +395,48 @@ fn related(scope: &Space, args: &Map<String, Value>) -> ToolResult {
             "This note exceeds the automatic scan budget. Read specific sections instead.",
         ));
     }
-    let forward = note_content_links(scope, origin);
+    let matcher = mentions::Mentions::new(scope);
+    let forward = note_content_links(scope, origin, &matcher);
+    let direction = arg(args, "direction");
     let (scanned, coverage) = scanned_notes(scope);
     let mut results = Vec::new();
     for candidate in scanned {
         if candidate.id == origin.id {
             continue;
         }
+        let back = note_content_links(scope, candidate, &matcher);
+        let from_origin = forward.get(&candidate.id);
+        let to_origin = back.get(&origin.id);
+        let stored_outgoing = scope
+            .relationships
+            .iter()
+            .any(|link| link.from_note_id == origin.id && link.to_note_id == candidate.id);
+        let stored_incoming = scope
+            .relationships
+            .iter()
+            .any(|link| link.to_note_id == origin.id && link.from_note_id == candidate.id);
+        if (direction == "incoming" && to_origin.is_none() && !stored_incoming)
+            || (direction == "outgoing" && from_origin.is_none() && !stored_outgoing)
+        {
+            continue;
+        }
         let mut reasons = Vec::new();
         let mut score = 0;
-        if forward.contains_key(&candidate.id) {
+        if let Some(via) = from_origin {
             reasons.push("links_to");
+            if via.contains("mention") {
+                reasons.push("mentions");
+            }
             score += 4;
         }
-        if note_content_links(scope, candidate).contains_key(&origin.id) {
+        if let Some(via) = to_origin {
             reasons.push("linked_from");
+            if via.contains("mention") {
+                reasons.push("mentioned_by");
+            }
             score += 4;
         }
-        if scope.relationships.iter().any(|relation| {
-            (relation.from_note_id == origin.id && relation.to_note_id == candidate.id)
-                || (relation.to_note_id == origin.id && relation.from_note_id == candidate.id)
-        }) {
+        if stored_outgoing || stored_incoming {
             reasons.push("stored_relationship");
             score += 4;
         }
@@ -700,6 +721,7 @@ fn link_path(scope: &Space, args: &Map<String, Value>) -> ToolResult {
     let origin = note(scope, arg(args, "from_note_id"))?;
     let target = note(scope, arg(args, "to_note_id"))?;
     let hops = number(args, "max_hops", 4);
+    let matcher = mentions::Mentions::new(scope);
     let mut queue = VecDeque::from([(origin.id.clone(), 0)]);
     let mut parents = BTreeMap::<String, (String, Vec<String>)>::new();
     let mut seen = BTreeSet::from([origin.id.clone()]);
@@ -721,7 +743,7 @@ fn link_path(scope: &Space, args: &Map<String, Value>) -> ToolResult {
         }
         expanded += 1;
         bytes += current.body.len();
-        let mut links = note_content_links(scope, current);
+        let mut links = note_content_links(scope, current, &matcher);
         for relation in scope.relationships.iter().filter(|relation| {
             relation.from_note_id == id
                 && scope

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,6 +13,7 @@ import { AppUpdateButton } from "./AppUpdate";
 interface TopbarProps {
   workspaceName: string;
   contextOpen: boolean;
+  saveStatus?: ReactNode;
   onOpenSearch: () => void;
   onExport: () => void;
   onOpenWritingWindow?: () => void;
@@ -26,6 +28,7 @@ interface TopbarProps {
 export function Topbar({
   workspaceName,
   contextOpen,
+  saveStatus,
   onOpenSearch,
   onExport,
   onOpenWritingWindow,
@@ -76,6 +79,7 @@ export function Topbar({
       </button>
 
       <div className="topbar-actions">
+        {saveStatus}
         <AppUpdateButton />
         {onOpenWritingWindow && (
           <button

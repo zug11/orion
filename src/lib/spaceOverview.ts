@@ -7,6 +7,7 @@ import type {
 } from "../types";
 import { decorateAutoLinks, resolveConceptDestination } from "./wiki";
 import { displayNoteTitle } from "./noteMetadata";
+import { applyNameSpellings, nameSpellingGuidance } from "./nameSpellings";
 import { isKnowledgeNote, spaceNoteSummary, SPACE_OVERVIEW_WRITING_GUIDANCE, stableKnowledgeHash } from "./spaceKnowledge";
 
 const MAX_NOTES = 64;
@@ -52,6 +53,7 @@ export function markSpaceOverviewStale(snapshot: AppSnapshot): AppSnapshot {
 export function spaceKnowledgeFingerprint(snapshot: AppSnapshot): string {
   return JSON.stringify({
     workspace: [snapshot.workspace.name, snapshot.workspace.description],
+    nameSpellings: snapshot.nameSpellings ?? "",
     generation: [
       snapshot.settings.model,
       snapshot.settings.reasoningEffort,
@@ -153,7 +155,7 @@ export function buildSpaceOverviewRequest(
     effort: snapshot.settings.reasoningEffort,
     timeoutMs: 90_000,
     taskInstructions:
-      `Space-overview task: return exactly one entry in notes and return empty wikiArticles, concepts, and suggestedConnections arrays. Write it as a compact note in its own right. The note title must be a concise, editorial headline that captures the Space's live intellectual centre, not a generic label such as ‘Space summary’; it may be long enough to wrap naturally across two or three lines. Explain the central material and any supported relationships, tensions, open questions, or direction of work. ${SPACE_OVERVIEW_WRITING_GUIDANCE} It is an overview, not a source inventory or change log. Never use headings named ‘Context from’, never invent facts, and never use [[wiki-link]] brackets. Preserve a worthwhile prior title unless the Space's centre has genuinely shifted.`,
+      `Space-overview task: return exactly one entry in notes and return empty wikiArticles, concepts, and suggestedConnections arrays. Write it as a compact note in its own right. The note title must be a concise, editorial headline that captures the Space's live intellectual centre, not a generic label such as ‘Space summary’; it may be long enough to wrap naturally across two or three lines. Explain the central material and any supported relationships, tensions, open questions, or direction of work. ${SPACE_OVERVIEW_WRITING_GUIDANCE} It is an overview, not a source inventory or change log. Never use headings named ‘Context from’, never invent facts, and never use [[wiki-link]] brackets. Preserve a worthwhile prior title unless the Space's centre has genuinely shifted.${nameSpellingGuidance(snapshot.nameSpellings)}`,
     organizationInstructions:
       snapshot.settings.organizationInstructions,
   };
@@ -168,8 +170,8 @@ export function applySpaceOverviewResult(
   if (!generated?.title.trim() || !generated.body.trim()) {
     throw new Error("Orion did not return a usable Space overview.");
   }
-  const title = cleanOverviewProse(generated.title).trim().slice(0, 140);
-  const body = cleanOverviewProse(generated.body).trim().slice(0, 8_000);
+  const title = applyNameSpellings(cleanOverviewProse(generated.title), snapshot.nameSpellings).trim().slice(0, 140);
+  const body = applyNameSpellings(cleanOverviewProse(generated.body), snapshot.nameSpellings).trim().slice(0, 8_000);
   if (!title || !body) {
     throw new Error("Orion did not return a usable Space overview.");
   }
@@ -223,8 +225,8 @@ export function buildLocalSpaceOverview(snapshot: AppSnapshot): SpaceOverview {
     : "As notes and sources gather here, Orion will keep a living orientation to this Space.";
 
   return {
-    title,
-    body,
+    title: applyNameSpellings(title, snapshot.nameSpellings),
+    body: applyNameSpellings(body, snapshot.nameSpellings),
     relatedNoteIds: recent.map((note) => note.id),
     generatedAt: snapshot.updatedAt,
     stale: Boolean(snapshot.spaceOverview?.stale),

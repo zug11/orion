@@ -27,6 +27,8 @@ import { uniqueVoiceTicket } from "./lib/voiceTicketCompletion";
 import type { PrepareVoiceConnection } from "./lib/liveVoice";
 import { attachDictationOriginal, dictationOriginalSource, prepareDictation, type DictationCompletionOptions } from "./lib/dictationCleanup";
 import { cleanUpDictation } from "./lib/storage";
+import { applyNameSpellings } from "./lib/nameSpellings";
+import { isEmptyUntitledNote, type EmptyNoteDeparture } from "./lib/emptyNotes";
 import { dateKey } from "./lib/calendarDate";
 import { DictationNavigationContext } from "./components/DictationNavigation";
 import { createVoicePresence } from "./lib/voicePresence";
@@ -48,7 +50,7 @@ import type { EditorActionHost } from "./lib/assistant/editorActionHost";
 import type { EditorAILinkContext } from "./lib/editorAIWorkingContext";
 import { composeWorkflowVault, rebaseCommittedWorkflow } from "./lib/assistant/commit";
 import type { AssistantJob } from "./lib/assistant/types";
-import { CheckCircle2, X } from "./lib/icons";
+import { AlertTriangle, CheckCircle2, X } from "./lib/icons";
 import { nanoid } from "nanoid";
 import {
   useCallback,
@@ -460,6 +462,8 @@ function App() {
   const autosaveDirtySince = useRef<number | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingSaveCount = useRef(0);
+  const emptyNoteDepartures = useRef(new Map<string, EmptyNoteDeparture>());
+  const lastVisibleDraft = useRef<{ spaceId: string; noteId: string } | null>(null);
   const persistedVaultUpdatedAt = useRef<string | null>(null);
   const persistedVault = useRef<OrionVault | null>(null);
   const [savedContactSpaces, setSavedContactSpaces] = useState<readonly string[]>([]);
@@ -472,6 +476,8 @@ function App() {
   const showContacts = contacts.length > 0 && savedContactSpaces.includes(snapshot.workspace.id);
 
   const [saveConflict, setSaveConflict] = useState<WindowVaultConflict | null>(null);
+  const [autosaveError, setAutosaveError] = useState<string | null>(null);
+  const [retryingAutosave, setRetryingAutosave] = useState(false);
   const conflictResolution = useRef<{ choice: ConflictChoice; revision: string } | undefined>(undefined);
   const skipAutosaveVault = useRef<OrionVault | null>(null);
   const closingRef = useRef(false);
@@ -523,7 +529,7 @@ function App() {
   const chatNoteEdits = useRef(new Map<string, { spaceId: string; controller: AbortController; promise: Promise<ChatEditProposal> }>());
   const linkedArticleRequests = useRef(new LinkedArticleRequestRegistry());
   const wikiEnrichmentRequests = useRef(new Set<string>());
-  const dictationSessions = useRef(new Map<string, { spaceId: string; noteId: string; settings: Settings; referenceDate: string }>());
+  const dictationSessions = useRef(new Map<string, { spaceId: string; noteId: string; settings: Settings; referenceDate: string; nameSpellings?: string }>());
   const [dictationOwner, setDictationOwner] = useState<{ spaceId: string; noteId: string; sessionId: string; active: boolean }>();
   const overviewRequests = useRef(new Map<string, string>());
   const overviewWaiting = useRef(new Map<string, object>());
@@ -795,7 +801,7 @@ function App() {
             scheduleSpaceOverviewRefresh(spaceId, 900);
             return;
           }
-          knowledge = applySpaceBlueprintResult(knowledge, blueprint.id, clusterResult, new Date().toISOString());
+          knowledge = applySpaceBlueprintResult(knowledge, blueprint.id, clusterResult, new Date().toISOString(), workspace.nameSpellings);
         }
         const result = await organizeWithAI(buildSpaceRootRequest(workspace, knowledge));
         if (!await readyToContinue()) return;
@@ -807,7 +813,7 @@ function App() {
 
         const now = new Date().toISOString();
         const overview = applySpaceOverviewResult(liveSpace, result, now);
-        const completedKnowledge = applySpaceRootResult(knowledge, result, now);
+        const completedKnowledge = applySpaceRootResult(knowledge, result, now, liveSpace.nameSpellings);
         setVault((current) => {
           const currentSpace = current.spaces.find((space) => space.workspace.id === spaceId);
           if (!currentSpace || (currentSpace !== liveSpace &&
@@ -872,6 +878,7 @@ function App() {
     snapshot.settings.chatgptAccountId,
     snapshot.settings.includeExistingNotesInAIContext,
     snapshot.settings.model,
+    snapshot.nameSpellings,
     snapshot.spaceKnowledge,
     snapshot.spaceOverview,
     snapshot.workspace.id,
@@ -879,25 +886,43 @@ function App() {
 
   const persistLatestVault = useCallback(async () => {
     const before = vaultRef.current;
+    const departures = [...emptyNoteDepartures.current];
     try {
       const saved = await persistWindowVault(persistedVault.current, before, {
         load: loadSnapshot, save: saveSnapshot,
-      }, conflictResolution.current);
+      }, conflictResolution.current, departures.length ? () => departures
+        .filter(([key, departure]) => emptyNoteDepartures.current.get(key) === departure)
+        .map(([, departure]) => departure) : undefined);
+      for (const [key, departure] of departures) {
+        if (emptyNoteDepartures.current.get(key) === departure) emptyNoteDepartures.current.delete(key);
+      }
       recordPersistedVault(saved);
       persistedVaultUpdatedAt.current = saved.updatedAt;
       conflictResolution.current = undefined;
       setSaveConflict(null);
+      setAutosaveError(null);
       const live = vaultRef.current;
       const merged = mergeWindowVault(before, live, saved, "local");
       const reconciled = publishWindowVault(live, merged);
       if (live === before) skipAutosaveVault.current = reconciled;
+      const active = activeSpace(reconciled);
+      const discarded = new Set(departures.map(([, departure]) => departure)
+        .filter(({ spaceId, noteId }) => spaceId === active.workspace.id && !active.notes.some((note) => note.id === noteId))
+        .map(({ noteId }) => noteId));
+      if (discarded.size) {
+        const entries = historyRef.current;
+        const keep = (entry: NavigationEntry) => entry.route.screen !== "note" || !discarded.has(entry.route.noteId);
+        const remaining = entries.filter(keep);
+        const index = entries.slice(0, historyIndexRef.current + 1).filter(keep).length - 1;
+        replaceHistory(remaining.length ? remaining : [createNavigationEntry({ screen: "home" })], Math.max(0, index));
+      }
       flushSync(() => { vaultRef.current = reconciled; setVault(reconciled); });
       return { published: reconciled, settled: live === before };
     } catch (error) {
       if (error instanceof WindowVaultConflict) setSaveConflict(error);
       throw error;
     }
-  }, []);
+  }, [replaceHistory]);
 
   const queueSnapshotSave = useCallback((_nextVault: OrionVault) => {
     pendingSaveCount.current += 1;
@@ -913,6 +938,31 @@ function App() {
     saveQueue.current = queued.then(() => undefined, () => undefined);
     return queued;
   }, [persistLatestVault]);
+
+  const reportBackgroundSaveFailure = useCallback((error: unknown) => {
+    // A merge conflict is already shown with the choices needed to resolve it.
+    if (error instanceof WindowVaultConflict) return;
+    setAutosaveError(error instanceof Error ? error.message : String(error));
+  }, []);
+
+  const saveInBackground = useCallback(async () => {
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    autosaveDirtySince.current = null;
+    await queueSnapshotSave(vaultRef.current).catch(reportBackgroundSaveFailure);
+  }, [queueSnapshotSave, reportBackgroundSaveFailure]);
+
+  const retryAutosave = useCallback(async () => {
+    if (closingRef.current || !persistenceEnabledRef.current) return;
+    setRetryingAutosave(true);
+    try {
+      await saveInBackground();
+    } finally {
+      setRetryingAutosave(false);
+    }
+  }, [saveInBackground]);
 
   const prepareVoiceConnection = useCallback<PrepareVoiceConnection>(async (request, signal) => {
     // Start can arrive through SpaceVoice's effect as well as a direct click.
@@ -942,7 +992,7 @@ function App() {
     } catch (error) {
       // Stop suppresses stale transport errors, but a failed library save still
       // needs the ordinary global notice. Active calls show the error themselves.
-      if (signal.aborted) showToast("Couldn’t save", error instanceof Error ? error.message : String(error));
+      if (signal.aborted) reportBackgroundSaveFailure(error);
       throw error;
     }
     flushSync(() => setVault(current => { vaultRef.current = current; return current; }));
@@ -954,7 +1004,7 @@ function App() {
         request.provider === "elevenlabs" && (saved[0].settings.elevenLabsVoiceId ?? "") !== (request.voiceId ?? "")) {
       throw new Error("Your voice choice could not be saved. Check the save status before starting voice again.");
     }
-  }, [queueSnapshotSave, showToast, writingWindow, windowLaunch.spaceId]);
+  }, [queueSnapshotSave, reportBackgroundSaveFailure, writingWindow, windowLaunch.spaceId]);
 
   useEffect(() => {
     if (!hydrated || !persistenceEnabled || !isTauriRuntime()) return;
@@ -1286,18 +1336,17 @@ function App() {
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     const now = performance.now();
     autosaveDirtySince.current ??= now;
-    const timer = window.setTimeout(() => {
-      if (saveTimer.current === timer) {
-        saveTimer.current = null;
+    const attemptSave = () => {
+      if (saveTimer.current !== timer) return;
+      if (pendingSaveCount.current > 0) {
+        // Keep one pending autosave while the current write or retry settles.
+        timer = window.setTimeout(attemptSave, 250);
+        saveTimer.current = timer;
+        return;
       }
-      autosaveDirtySince.current = null;
-      void queueSnapshotSave(vault).catch((error) =>
-        showToast(
-          "Couldn’t save",
-          error instanceof Error ? error.message : String(error),
-        ),
-      );
-    }, Math.min(800, Math.max(0, 5_000 - (now - autosaveDirtySince.current))));
+      void saveInBackground();
+    };
+    let timer = window.setTimeout(attemptSave, Math.min(800, Math.max(0, 5_000 - (now - autosaveDirtySince.current))));
     saveTimer.current = timer;
     return () => {
       if (saveTimer.current === timer) {
@@ -1309,8 +1358,7 @@ function App() {
     hydrated,
     closing,
     persistenceEnabled,
-    queueSnapshotSave,
-    showToast,
+    saveInBackground,
     vault,
   ]);
 
@@ -1407,7 +1455,9 @@ function App() {
         const previousVault = vaultRef.current;
         if (latest.updatedAt !== persistedVaultUpdatedAt.current) {
           const base = persistedVault.current;
-          const hadLocalChanges = !vaultValuesEqual(previousVault, base);
+          // A prior refresh can leave this window on a different note or Space
+          // than disk. That retained view alone should never trigger a write.
+          const hadLocalChanges = !base || !vaultValuesEqual(previousVault, preserveWindowNavigation(base, previousVault));
           const merged = base ? mergeWindowVault(base, previousVault, latest) : preserveWindowNavigation(latest, previousVault);
           const reconciledLatest = publishWindowVault(previousVault, merged);
           const overviewSpaceIds = spacesNeedingOverviewRefresh(
@@ -2300,7 +2350,7 @@ function App() {
       if ([...dictationSessions.current.values()].some(session => session.spaceId === workspaceId)) {
         throw new Error("Stop the current dictation before starting another in this Space.");
       }
-      dictationSessions.current.set(sessionId, { spaceId: workspaceId, noteId, settings: workspace.settings, referenceDate: dateKey(new Date()) });
+      dictationSessions.current.set(sessionId, { spaceId: workspaceId, noteId, settings: workspace.settings, referenceDate: dateKey(new Date()), nameSpellings: workspace.nameSpellings });
       setDictationOwner({ spaceId: workspaceId, noteId, sessionId, active: true });
       await startVoiceMemoSession(sessionId, {
         language: workspace.settings.whisperLanguage || undefined,
@@ -2369,7 +2419,7 @@ function App() {
         }
         return source.id;
       },
-      clean: signal => cleanUpDictation(transcript, session.settings, signal, session.referenceDate),
+      clean: signal => cleanUpDictation(applyNameSpellings(transcript, session.nameSpellings), session.settings, signal, session.referenceDate),
     });
   }, [queueSnapshotSave]);
 
@@ -4642,6 +4692,7 @@ function App() {
         onEditorContextChange={background ? undefined : receiveEditorContext}
         onEditorActionHostChange={background ? undefined : receiveEditorActionHost}
         onFlowActiveChange={background ? undefined : setFlowActive}
+        autosaveBlocked={autosaveError !== null || saveConflict !== null}
         initialEditing={writingWindow}
         editingModes={spaceEditingModes}
         noteTypeface={snapshot.settings.noteTypeface}
@@ -4695,6 +4746,26 @@ function App() {
     );
   }
 
+  function updateSpaceNameSpellings(spaceId: string, names: string) {
+    setVault((current) => {
+      if (current.activeSpaceId !== spaceId) return current;
+      const space = current.spaces.find((candidate) => candidate.workspace.id === spaceId);
+      if (!space || (space.nameSpellings ?? "") === names) return current;
+      const now = new Date().toISOString();
+      const next = markSpaceOverviewStale({
+        ...space,
+        nameSpellings: names || undefined,
+        spaceOverview: space.spaceOverview && {
+          ...space.spaceOverview,
+          title: applyNameSpellings(space.spaceOverview.title, names).slice(0, 140),
+          body: applyNameSpellings(space.spaceOverview.body, names).slice(0, 8_000),
+        },
+        updatedAt: now,
+      });
+      return { ...current, updatedAt: now, spaces: current.spaces.map((candidate) => candidate === space ? next : candidate) };
+    });
+  }
+
   function renderScreen() {
     if (writingWindow && !activeNote) {
       return <div className="writing-window-unavailable" role="status">
@@ -4732,6 +4803,7 @@ function App() {
           themeIconMessage={themeIconMessage}
           glassStatus={glassStatus}
           settings={snapshot.settings}
+          nameSpellings={{ space: snapshot.workspace, value: snapshot.nameSpellings ?? "", onChange: updateSpaceNameSpellings }}
           spaces={vault.spaces.map((space) => space.workspace)}
           assistantJobs={assistantJobs}
           onCancelAssistantJob={async (job) => {
@@ -4787,6 +4859,24 @@ function App() {
   }
 
   const visibleNote = writingWindow || screen === "note" ? activeNote : null;
+  const visibleNoteId = visibleNote?.id;
+  const visibleSpaceId = snapshot.workspace.id;
+  useEffect(() => {
+    if (!hydrated || !persistenceEnabled || writingWindow || closingRef.current) return;
+    const previous = lastVisibleDraft.current;
+    lastVisibleDraft.current = visibleNoteId ? { spaceId: visibleSpaceId, noteId: visibleNoteId } : null;
+    if (visibleNoteId) emptyNoteDepartures.current.delete(JSON.stringify([visibleSpaceId, visibleNoteId]));
+    if (!previous || (previous.spaceId === visibleSpaceId && previous.noteId === visibleNoteId)) return;
+    if ([...dictationSessions.current.values()].some((session) => session.spaceId === previous.spaceId && session.noteId === previous.noteId)) return;
+    const note = vaultRef.current.spaces.find((space) => space.workspace.id === previous.spaceId)?.notes.find((item) => item.id === previous.noteId);
+    if (!note || !isEmptyUntitledNote(note)) return;
+    emptyNoteDepartures.current.set(JSON.stringify([previous.spaceId, previous.noteId]), {
+      ...previous,
+      updatedAt: note.updatedAt,
+      lastOpenedAt: note.lastOpenedAt,
+    });
+    void saveInBackground();
+  }, [hydrated, persistenceEnabled, saveInBackground, visibleNoteId, visibleSpaceId, writingWindow]);
   const retainedNote = dictationOwner?.spaceId === snapshot.workspace.id
     ? snapshot.notes.find(note => note.id === dictationOwner.noteId) : undefined;
   useEffect(() => {
@@ -4800,6 +4890,14 @@ function App() {
   // Space changes/deletion remove it and invoke the existing stop/archive path.
   const noteSurfaces = visibleNote ? [visibleNote] : [];
   if (retainedNote && retainedNote.id !== visibleNote?.id) noteSurfaces.push(retainedNote);
+
+  const saveStatus = autosaveError !== null && !saveConflict ? (
+    <button type="button" className="text-button window-save-retry" title={autosaveError}
+      disabled={retryingAutosave || closing} onClick={retryAutosave}>
+      <AlertTriangle size={14} aria-hidden="true" />
+      {retryingAutosave ? "Saving…" : "Retry save"}
+    </button>
+  ) : null;
 
   const shellClassName = [
     "app-shell",
@@ -4858,12 +4956,15 @@ function App() {
         }
       />}
       <div className="workspace-shell">
+        <span className="sr-only" role="status">{saveStatus ? "Unsaved changes." : ""}</span>
         {writingWindow ? <WritingWindowHeader
           title={activeNote ? displayNoteTitle(activeNote) : "Writing window"}
           onExport={activeNote ? () => setExportOpen(true) : undefined}
+          saveStatus={saveStatus}
         /> : <Topbar
           workspaceName={snapshot.workspace.name}
           contextOpen={Boolean(connectionConcept) || contextOpen}
+          saveStatus={saveStatus}
           onOpenSearch={() => setCommandOpen(true)}
           onExport={() => setExportOpen(true)}
           onOpenWritingWindow={screen === "note" && activeNote ? openWritingWindow : undefined}

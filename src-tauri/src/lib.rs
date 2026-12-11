@@ -51,6 +51,8 @@ mod elevenlabs_voices;
 mod illustration_svg;
 mod image_planning;
 mod knowledge_schemas;
+#[path = "../shared/name_spellings.rs"]
+mod name_spellings;
 #[path = "../shared/note_version.rs"]
 mod note_version;
 mod openai_web;
@@ -1451,6 +1453,7 @@ fn read_vault_file(path: &Path) -> Result<Option<Value>, String> {
 fn write_vault_file(path: &Path, vault: &Value) -> Result<(), String> {
     contact::validate_vault(vault)?;
     writing_origins::validate_vault(vault)?;
+    name_spellings::validate_vault(vault)?;
     let directory = path
         .parent()
         .ok_or_else(|| "Orion could not resolve the vault folder.".to_string())?;

@@ -28,7 +28,9 @@ import { displayNoteTitle, editableNoteSubtitle } from "../lib/noteMetadata";
 import BorderGlow from "./BorderGlow";
 import HomeAtmosphere from "./HomeAtmosphere";
 import { resolveAtmosphereTheme } from "../lib/homeAtmosphere";
-import { useMemo, type CSSProperties } from "react";
+import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
+
+const CONCEPT_PREVIEW_LIMIT = 6;
 
 interface HomeViewProps {
   snapshot: AppSnapshot;
@@ -114,6 +116,18 @@ export function HomeView({
 }: HomeViewProps) {
   const exploringNotes = useMemo(() => [...snapshot.notes]
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [snapshot.notes]);
+  const spaceConcepts = useMemo(() => {
+    const noteIds = new Set(snapshot.notes.map((note) => note.id));
+    return snapshot.concepts
+      .filter((concept) => concept.noteIds.some((noteId) => noteIds.has(noteId)))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [snapshot.concepts, snapshot.notes]);
+  const [showAllConcepts, setShowAllConcepts] = useState(false);
+  const conceptListId = useId();
+  const conceptsHeading = useRef<HTMLHeadingElement>(null);
+  const visibleConcepts = showAllConcepts
+    ? spaceConcepts
+    : spaceConcepts.slice(0, CONCEPT_PREVIEW_LIMIT);
   const isEmpty = snapshot.notes.length === 0;
   const work = useMemo(() => collectWork(snapshot.notes), [snapshot.notes]);
   const hasWork = Boolean(work.tickets.length || work.boards.length);
@@ -259,10 +273,21 @@ export function HomeView({
             <strong>{snapshot.notes.length}</strong>
             notes
           </span>
-          <span>
-            <strong>{snapshot.concepts.length}</strong>
-            concepts
-          </span>
+          {spaceConcepts.length > 0 ? (
+            <button
+              type="button"
+              aria-label={`Browse ${spaceConcepts.length} concepts`}
+              onClick={() => {
+                conceptsHeading.current?.scrollIntoView({ block: "center" });
+                conceptsHeading.current?.focus({ preventScroll: true });
+              }}
+            >
+              <strong>{spaceConcepts.length}</strong>
+              <span>concepts</span>
+            </button>
+          ) : (
+            <span><strong>0</strong>concepts</span>
+          )}
           <span>
             <strong>{snapshot.relationships.length}</strong>
             connections
@@ -346,6 +371,34 @@ export function HomeView({
       ) : (
         <>
           <HomeTickets key={snapshot.workspace.id} spaceId={snapshot.workspace.id} preferences={workPreferences} notes={snapshot.notes} work={work} concepts={snapshot.concepts} onOpenConcept={onOpenConcept} onOpenNote={onOpenNote} onChangeBoard={onChangeBoard} onPatch={onPatchTicket} onDelete={onDeleteTicket} onCreate={onCreateWork} inference={ticketInference} overview={overviewPanel} onDismissCalendarMention={onDismissCalendarMention}/>
+          {spaceConcepts.length > 0 && (
+            <section className="home-section home-concepts" aria-labelledby={`${conceptListId}-heading`}>
+              <div className="section-heading">
+                <h2 id={`${conceptListId}-heading`} ref={conceptsHeading} tabIndex={-1}>Concepts</h2>
+                {spaceConcepts.length > CONCEPT_PREVIEW_LIMIT && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-expanded={showAllConcepts}
+                    aria-controls={conceptListId}
+                    onClick={() => setShowAllConcepts(!showAllConcepts)}
+                  >
+                    {showAllConcepts ? "Show fewer concepts" : `Show all ${spaceConcepts.length} concepts`}
+                  </button>
+                )}
+              </div>
+              <ul className="home-concept-list" id={conceptListId} role="list">
+                {visibleConcepts.map((concept) => (
+                  <li key={concept.id}>
+                    <button type="button" onClick={() => onOpenConcept(concept.id)}>
+                      <span>{concept.label}</span>
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="home-section home-explore" aria-label="Continue exploring">
             <div className="section-heading">
               <div>

@@ -34,6 +34,9 @@ mod editor_actions_protocol;
 #[allow(dead_code)]
 mod editor_context_protocol;
 mod library;
+mod mentions;
+#[path = "../../shared/name_spellings.rs"]
+mod name_spellings;
 #[path = "../../shared/note_version.rs"]
 #[allow(dead_code)]
 mod note_version;
@@ -249,6 +252,8 @@ struct Concept {
     canonical_note_id: Option<String>,
     #[serde(default)]
     auto_link: bool,
+    #[serde(default)]
+    match_case: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -727,7 +732,7 @@ fn note_links_output_schema() -> Value {
                 "uniqueItems": true,
                 "items": {
                     "type": "string",
-                    "enum": ["concept", "explicit", "relationship"]
+                    "enum": ["concept", "explicit", "mention", "relationship"]
                 }
             }
         },
@@ -1168,6 +1173,7 @@ fn read_vault_value_unlocked(path: &Path) -> Result<Value, ToolFailure> {
 fn validate_vault_value(value: Value) -> Result<Vault, ToolFailure> {
     contact::validate_vault(&value).map_err(ToolFailure::new)?;
     writing_origins::validate_vault(&value).map_err(ToolFailure::new)?;
+    name_spellings::validate_vault(&value).map_err(ToolFailure::new)?;
     ticket_codes::validate_vault(&value).map_err(ToolFailure::new)?;
     portable_identity::validate_vault(&value).map_err(ToolFailure::new)?;
     // Reference shape and schema invariants are checked on the raw records.
@@ -1323,6 +1329,23 @@ fn list_spaces(vault: &Vault) -> ToolResult {
         .spaces
         .iter()
         .map(|space| {
+            let (notes, coverage) = library::scanned_notes(space);
+            let matcher = mentions::Mentions::new(space);
+            let stored: HashSet<_> = space
+                .relationships
+                .iter()
+                .map(|link| (link.from_note_id.as_str(), link.to_note_id.as_str()))
+                .collect();
+            let mut mentions = 0;
+            let mut new_relationships = 0;
+            for note in notes {
+                for target in matcher.in_note(note) {
+                    mentions += 1;
+                    if !stored.contains(&(note.id.as_str(), target)) {
+                        new_relationships += 1;
+                    }
+                }
+            }
             json!({
                 "id": space.workspace.id,
                 "name": space.workspace.name,
@@ -1335,7 +1358,10 @@ fn list_spaces(vault: &Vault) -> ToolResult {
                     "notes": space.notes.len(),
                     "sources": space.sources.len(),
                     "concepts": space.concepts.len(),
-                    "relationships": space.relationships.len()
+                    "relationships": space.relationships.len() + new_relationships,
+                    "storedRelationships": space.relationships.len(),
+                    "mentionLinks": mentions,
+                    "mentionScanComplete": coverage["complete"]
                 }
             })
         })
@@ -2245,19 +2271,19 @@ fn note_link_projection_from_space_value(
 }
 
 fn note_link_projection(space: &Space, note_id: &str) -> NoteLinkProjection {
-    let mut links_to = space
-        .notes
-        .iter()
-        .find(|note| note.id == note_id)
-        .map(|note| note_content_links(space, note))
+    let matcher = mentions::Mentions::new(space);
+    let origin = space.notes.iter().find(|note| note.id == note_id);
+    let mut links_to = origin
+        .map(|note| note_content_links(space, note, &matcher))
         .unwrap_or_default();
     let mut linked_from = BTreeMap::<String, BTreeSet<&'static str>>::new();
 
-    for note in &space.notes {
+    let (scanned, coverage) = library::scanned_notes(space);
+    for note in scanned {
         if note.id == note_id {
             continue;
         }
-        if let Some(via) = note_content_links(space, note).get(note_id) {
+        if let Some(via) = note_content_links(space, note, &matcher).get(note_id) {
             linked_from
                 .entry(note.id.clone())
                 .or_default()
@@ -2291,12 +2317,17 @@ fn note_link_projection(space: &Space, note_id: &str) -> NoteLinkProjection {
     NoteLinkProjection {
         links_to,
         linked_from,
-        links_to_truncated,
-        linked_from_truncated,
+        links_to_truncated: links_to_truncated
+            || origin.is_some_and(|note| note.body.len() > library::MAX_SCAN_BYTES),
+        linked_from_truncated: linked_from_truncated || coverage["complete"] != true,
     }
 }
 
-fn note_content_links(space: &Space, note: &Note) -> BTreeMap<String, BTreeSet<&'static str>> {
+fn note_content_links(
+    space: &Space,
+    note: &Note,
+    matcher: &mentions::Mentions,
+) -> BTreeMap<String, BTreeSet<&'static str>> {
     let mut links = BTreeMap::<String, BTreeSet<&'static str>>::new();
     let linkable_markdown = mask_markdown_code(&note.body);
     add_protocol_note_links(
@@ -2316,6 +2347,14 @@ fn note_content_links(space: &Space, note: &Note) -> BTreeMap<String, BTreeSet<&
         &mut links,
     );
     add_wiki_note_links(space, &note.id, &linkable_markdown, &mut links);
+    if note.body.len() <= library::MAX_SCAN_BYTES {
+        for target in matcher.in_note(note) {
+            links
+                .entry(target.to_owned())
+                .or_default()
+                .insert("mention");
+        }
+    }
 
     for concept_id in &note.concept_ids {
         if let Some(concept) = space
@@ -2561,17 +2600,21 @@ fn note_matches_link_query(note: &Note, query: &str) -> bool {
 fn normalize_link_query(value: &str) -> String {
     let punctuation_normalized = value
         .chars()
-        .map(|character| match character {
-            '‐' | '‑' | '‒' | '–' | '—' | '−' => '-',
-            '‘' | '’' => '\'',
-            other => other,
-        })
+        .map(normalized_link_character)
         .collect::<String>();
     punctuation_normalized
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
         .to_lowercase()
+}
+
+fn normalized_link_character(character: char) -> char {
+    match character {
+        '‐' | '‑' | '‒' | '–' | '—' | '−' => '-',
+        '‘' | '’' => '\'',
+        other => other,
+    }
 }
 
 fn relationship_for_note(
@@ -3967,7 +4010,7 @@ mod tests {
         notes.push(fixture_note(
             "note-code-only",
             "Code only",
-            "This target appears only inside code in Origin.",
+            "This target appears only inside a code example.",
             &[],
         ));
         notes.push(fixture_note(
@@ -4032,6 +4075,72 @@ mod tests {
         assert_eq!(result["linksToTruncated"], false);
         assert_eq!(result["linkedFromTruncated"], false);
         assert_eq!(result["connections"].as_array().map(Vec::len), Some(2));
+    }
+
+    #[test]
+    fn saved_mentions_are_followable_in_mcp_without_stored_relationships() {
+        let (_directory, server) = server_with_fixture();
+        let mut fixture = fixture_vault();
+        let notes = fixture["spaces"][0]["notes"].as_array_mut().expect("notes");
+        notes.push(fixture_note("mira", "Mira", "From **Rowan** comes a new plan.\n\n`Dorian`\n\n<!-- Dorian -->\n\nhttps://example.test/Dorian", &[]));
+        notes.push(fixture_note(
+            "rowan",
+            "Rowan Vale",
+            "Mira and Miraville have different meanings.",
+            &[],
+        ));
+        notes.last_mut().unwrap()["aliases"] = json!(["Rowan"]);
+        notes.push(fixture_note("new", "New", "", &[]));
+        notes.push(fixture_note(
+            "dorian",
+            "Dorian",
+            "- [x] Mira was mentioned in completed work.",
+            &[],
+        ));
+        let vocabulary = fixture["spaces"][0]["concepts"]
+            .as_array_mut()
+            .expect("concepts");
+        for (id, label) in [("mira", "Mira"), ("new", "New"), ("dorian", "Dorian")] {
+            vocabulary.push(json!({"id":format!("concept-{id}"),"label":label,"canonicalNoteId":id,"noteIds":[id],"autoLink":true}));
+        }
+        fixture["spaces"][1]["notes"][0]["body"] =
+            json!("Mira and Rowan do not link across Spaces.");
+        fs::write(&server.vault_path, serde_json::to_vec(&fixture).unwrap()).unwrap();
+        let call =
+            |tool: &str, args: Value| server.call_tool(tool, args.as_object().unwrap()).unwrap();
+
+        let mira = call(
+            "orion_get_note",
+            json!({"space_id":"space-alpha","note_id":"mira"}),
+        );
+        let forward = mira["linksTo"].as_array().unwrap();
+        assert_eq!(forward.len(), 1);
+        assert_eq!(forward[0]["id"], "rowan");
+        assert_eq!(forward[0]["via"], json!(["mention"]));
+        assert_eq!(mira["linkedFrom"].as_array().unwrap().len(), 1);
+        assert_eq!(mira["linkedFrom"][0]["id"], "rowan");
+        let related = call(
+            "orion_get_related_notes",
+            json!({"space_id":"space-alpha","note_id":"mira","direction":"incoming"}),
+        );
+        assert_eq!(related["total"], 1);
+        assert!(related["notes"][0]["reasons"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("mentioned_by")));
+        let path = call(
+            "orion_get_link_path",
+            json!({"space_id":"space-alpha","from_note_id":"mira","to_note_id":"rowan"}),
+        );
+        assert_eq!(path["path"][1]["via"], json!(["mention"]));
+        let spaces = call("orion_list_spaces", json!({}));
+        assert_eq!(spaces["spaces"][0]["counts"]["mentionLinks"], 2);
+
+        let history = call(
+            "orion_get_note",
+            json!({"space_id":"space-alpha","note_id":"mira","task_view":"history"}),
+        );
+        assert_eq!(history["linkedFrom"].as_array().unwrap().len(), 2);
     }
 
     #[test]

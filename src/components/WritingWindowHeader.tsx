@@ -1,14 +1,17 @@
+import type { ReactNode } from "react";
 import { Download } from "../lib/icons";
 import "./WritingWindowHeader.css";
 
 interface WritingWindowHeaderProps {
   title: string;
   onExport?: () => void;
+  saveStatus?: ReactNode;
 }
 
 export function WritingWindowHeader({
   title,
   onExport,
+  saveStatus,
 }: WritingWindowHeaderProps) {
   return (
     <header className="writing-window-header" data-tauri-drag-region="deep">
@@ -16,6 +19,7 @@ export function WritingWindowHeader({
         {title}
       </span>
       <div className="writing-window-actions">
+        {saveStatus}
         {onExport && (
           <button
             type="button"

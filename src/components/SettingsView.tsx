@@ -25,7 +25,8 @@ import {
   ShieldCheck,
   Trash2,
 } from "../lib/icons";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { MAX_NAME_SPELLINGS_CHARS, normalizeNameSpellings } from "../lib/nameSpellings";
 import { ThemePalettePicker } from "./ThemePalettePicker";
 import "./appearanceSettings.css";
 import { SavedVoicesSetting } from "./SavedVoicesSetting";
@@ -149,6 +150,7 @@ function ThemeColorOverride({
 interface SettingsViewProps {
   themeIconMessage?: string | null;
   settings: Settings;
+  nameSpellings?: { space: WorkspaceInfo; value: string; onChange: (spaceId: string, value: string) => void };
   glassStatus?: WindowGlassStatus | null;
   spaces?: WorkspaceInfo[];
   assistantJobs?: AssistantJob[];
@@ -166,6 +168,32 @@ interface SettingsViewProps {
   onTestElevenLabsApiKey: () => Promise<{ valid: boolean; message: string }>;
   onOpenDataLocation: () => void;
   onEraseVault: () => void;
+}
+
+function SpaceNameSpellings({ space, value, onChange }: NonNullable<SettingsViewProps["nameSpellings"]>) {
+  const [draft, setDraft] = useState<string>();
+  const [error, setError] = useState("");
+  const inputId = useId();
+  return (
+    <form className="setting-card prompt-setting space-name-spellings" onSubmit={(event) => {
+      event.preventDefault();
+      try {
+        onChange(space.id, normalizeNameSpellings(draft ?? value));
+        setDraft(undefined);
+        setError("");
+      } catch (problem) {
+        setError(problem instanceof Error ? problem.message : String(problem));
+      }
+    }}>
+      <label htmlFor={inputId}><strong>Name spellings in {space.name}</strong></label>
+      <small id={`${inputId}-help`}>One preferred name per line. Add misheard spellings after an equals sign, separated by commas. Orion uses these spellings in dictation cleanup and the Space overview.</small>
+      <textarea id={inputId} value={draft ?? value} rows={4} maxLength={MAX_NAME_SPELLINGS_CHARS}
+        aria-describedby={`${inputId}-help${error ? ` ${inputId}-error` : ""}`} aria-invalid={Boolean(error)} spellCheck={false}
+        placeholder="Mira = Myra, Meera" onChange={(event) => { setDraft(event.target.value); setError(""); }} />
+      {error && <small className="setting-message" id={`${inputId}-error`} role="alert">{error}</small>}
+      <button className="button soft compact" type="submit" disabled={draft === undefined || draft === value}>Save spellings</button>
+    </form>
+  );
 }
 
 const models = [
@@ -268,6 +296,7 @@ const atmosphereOptions: Array<{
 export function SettingsView({
   themeIconMessage,
   settings,
+  nameSpellings,
   glassStatus,
   spaces = [],
   assistantJobs = [],
@@ -1408,6 +1437,7 @@ export function SettingsView({
                 </p>
               )}
             </div>
+            {nameSpellings && <SpaceNameSpellings key={nameSpellings.space.id} {...nameSpellings} />}
           </section>
 
           <section className="settings-section" id="linking">

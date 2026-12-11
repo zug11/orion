@@ -12,6 +12,7 @@ import { createSourceTextStore, SOURCE_TEXT_MISSING, type SourceTextRef } from "
 import { isPassageAnchor, isPassageThreads } from "./passageThreads";
 import { LEGACY_CHAT_THREAD_ID, MAX_CHAT_THREAD_TITLE_CHARS, validChatThreadId } from "./chatThreads";
 import { parseDictationResult, type DictationCleanupResult } from "./dictationCleanup";
+import { isNameSpellings } from "./nameSpellings";
 import { validCalendarDate } from "./calendarDate";
 import { parseVoiceSynthesisContext, parseVoiceSynthesisResult, VOICE_SYNTHESIS_INSTRUCTIONS, VOICE_SYNTHESIS_SCHEMA } from "./voiceSynthesisProtocol";
 import { CHAT_EDIT_INSTRUCTIONS, CHAT_EDIT_SCHEMA, CHAT_EDIT_INTENT_SCHEMA, parseChatEditIntent, CHAT_REWRITE_SCHEMA, chatRequestAllowsEdits, parseChatNoteEdits, parseChatRewrite } from "./chatEdits";
@@ -2409,6 +2410,7 @@ function isSnapshot(value: unknown): boolean {
     !isSettings(value.settings) ||
     !isOptionalSpaceOverview(value.spaceOverview) ||
     !isOptionalSpaceKnowledge(value.spaceKnowledge) ||
+    (value.nameSpellings !== undefined && !isNameSpellings(value.nameSpellings)) ||
     (value.ticketCodes !== undefined && !isTicketCodes(value.ticketCodes)) ||
     (value.portableImport !== undefined && !isPortableImportIdentity(value.portableImport)) ||
     !isNullableString(value.activeNoteId) ||

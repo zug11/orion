@@ -179,6 +179,7 @@ interface NoteViewProps {
   onEditorContextChange?: (noteId: string, read: (() => EditorContextDocument) | null) => void;
   onEditorActionHostChange?: (noteId: string, host: EditorActionHost | null) => void;
   onFlowActiveChange?: (active: boolean) => void;
+  autosaveBlocked?: boolean;
   initialEditing?: boolean;
   /** Window-local modes for this Space; these are navigation state, not note data. */
   editingModes?: Map<string, boolean>;
@@ -261,6 +262,7 @@ export function NoteView({
   onEditorContextChange,
   onEditorActionHostChange,
   onFlowActiveChange,
+  autosaveBlocked = false,
   initialEditing = false,
   editingModes,
   noteTypeface = "sans",
@@ -1534,14 +1536,14 @@ export function NoteView({
       <div className="note-document">
         <header className="note-header">
           <div className="note-actions">
-            <span
+            {!autosaveBlocked && <span
               className={savedPulse ? "save-state pulse" : "save-state"}
               role="status"
               aria-live="polite"
             >
               <Check size={12} />
               {savedPulse ? "Queued" : "Autosave"}
-            </span>
+            </span>}
             {onSpeakNote ? (
               <button
                 type="button"

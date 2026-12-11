@@ -98,7 +98,7 @@ The result is a personal wiki that gets more coherent over time:
 - **Ideas define the structure.** One chapter can become several concepts; evidence from distant pages can become one coherent article.
 - **Links have destinations.** A durable phrase resolves to one canonical page inside its Space.
 - **Notes stay ordinary.** They are permanent, editable, portable Markdown from the moment they are created.
-- **Saving stays quiet.** Short typing pauses are grouped into one autosave, with a five-second checkpoint during continuous typing. Ordinary saves retain unchanged editor and Space objects. External edits still merge safely or ask you to resolve a conflict, and closing a window still waits for its save.
+- **Saving stays quiet.** Short typing pauses are grouped into one autosave, with a five-second checkpoint during continuous typing. Orion retries competing saves in the background. If autosave needs attention, **Retry save** stays in the toolbar until your changes are saved. Overlapping edits show a conflict choice, and closing a window waits for its save.
 - **Writing keeps its input thread free.** Native connection heartbeats check the library on background workers. The formatting toolbar reuses its artwork while you type and repaints when its controls or appearance change.
 - **Word count while editing.** A small translucent pill at the bottom centre of the note shows its word count, including authored title and subtitle text. Highlight a passage while editing to see selected words out of the total. Done hides the count; it also steps aside while AI generation or review controls are open, keeping Accept and Insert visible. Counting stays local to the open note and reuses unchanged paragraphs.
 - **Projects stay separate.** Spaces are hard boundaries for notes, sources, concepts, Chat, navigation, and AI context.
@@ -107,6 +107,8 @@ The result is a personal wiki that gets more coherent over time:
 - **Chat reads as it goes.** Chat uses the Space hierarchy and compact note directories to find promising material, searches note and source bodies, then opens exact passages and follows connections as needed. Replies can cite the passages actually read; click a citation to inspect it or open the original item. Reading is bounded, can be stopped, and reports partial coverage. Chat can create notes only when explicitly asked. Created notes and **Keep as note** retain exact quoted passages and source links, including when an original later changes or is removed. This uses the selected OpenAI or Anthropic model and may make several requests for a question.
 - **Optional web research.** Use your selected OpenAI API connection or ChatGPT sign-in, or add a Perplexity key in **Settings → Web research**. Choose the research connection there; Auto keeps Perplexity when configured and otherwise uses the selected OpenAI connection. Voice workers can look up external evidence while you keep talking. Text Chat uses web research only when its **Web** pill is selected; it starts off and resets when you change Spaces or research connections. Orion chooses quick, standard or deep research from your request and reuses completed research instead of repeating the lookup. Your selected intelligence model still handles conversation and proposed edits. Citations retain the website and retrieval date through **Keep as note**: Perplexity search excerpts remain excerpts, while OpenAI's generated, source-linked passages are labelled **AI-cited summary**, never presented as quotations from the webpage. Long results stay with their worker and are read in sections. Unsupported models, account restrictions and failed research report an error without silently using a different connection. API research incurs provider usage; ChatGPT research uses the signed-in account's access and limits. Credentials stay in macOS Keychain, and the connection requires the desktop app.
 - **Search reaches the original text.** Search finds phrases and relevant combinations of words throughout note bodies and preserved sources. Filter Notes, Sources, or Concepts, see highlighted matches, and jump to the passage. Choose **Ask AI** at the right of the search field for a cited answer from the current Space. Switch between Matches and Answer without repeating the request; ordinary search stays local and works without a key.
+- **Mentions are navigable.** Saved prose that names a known concept counts as a reference to its canonical note. Open a note’s Connections panel to see the notes that mention it. MCP exposes these edges in `linksTo`, `linkedFrom`, and `orion_get_link_path`. Use `orion_get_related_notes` with `direction: "incoming"` to page through backlinks. Common words such as “new” stay plain unless you link them explicitly.
+- **Empty untitled drafts clear on departure.** Leaving an unreferenced draft with no title, subtitle, text or note metadata removes it. Notes with any saved content or references remain available.
 - **AI stays optional.** Manual organization and the entire local knowledge layer work without OpenAI or Anthropic.
 
 ## From raw material to a personal wiki
@@ -584,10 +586,16 @@ Every citation opens the preserved source. Every open Markdown task appears on H
 
 ### A Space has memory
 
-Home carries a living **Across this Space** orientation below work and recent notes. It keeps the last useful overview visible while knowledge changes and falls back to a deterministic local summary when AI is unavailable.
+Home carries a living **Across this Space** orientation below work. It keeps the last useful overview visible while knowledge changes and falls back to a deterministic local summary when AI is unavailable.
+
+Set preferred names for the active Space in **Settings → Transcription → Name spellings**. Enter one name per line and add known variants after `=`, for example `Mira = Myra, Meera`. The list corrects the generated Space overview and guides dictation cleanup while preserving the original transcript for recovery.
 Even one short note can produce a summary. The overview grows with the material;
 brief Spaces can stay at a sentence or a few short paragraphs. Blank starter
 notes do not count as knowledge, and a local summary stays visible during AI refreshes.
+
+Use the concept count at the top of Home to jump to the Space's **Concepts** list.
+Pick a concept to open its linked article or note. **Show all** expands the
+alphabetical list when it has more than six entries.
 
 Automatic summaries wait until you have paused writing for three seconds.
 Incoming summary results also wait for that pause before updating the Space.
