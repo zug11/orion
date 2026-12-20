@@ -1,0 +1,77 @@
+{
+  "version": "0.6.10",
+  "edition": "Whisper Medium",
+  "platform": "darwin-aarch64",
+  "bundle_id": "app.orion.knowledge",
+  "source_commit": "ed02535f591e8f45fe122e09c9a1d6e18061c5dd",
+  "developer_id_team": "NX592DPNHM",
+  "stamps": {
+    "orion-source.sha256": "db36793a927b86d45402d2ce5de9fa59d35aa276c8f7dc1af57630f49ea86fa5",
+    "orion-renderer.sha256": "830f134ffbdb3604d7fd5f4c555fd208105b8c454bd66fc074a487776ef65e7e"
+  },
+  "main_executable_sha256": "21a3e181e921b6194924e8afb2fb3e60d0a6509ed719fd7b239cea82647da1a0",
+  "notarization": {
+    "app": {
+      "id": "d1a8cd8f-fba8-4bfd-8008-ce1763becbdb",
+      "status": "Accepted"
+    },
+    "dmg": {
+      "id": "5bb1e25e-4a48-4cf3-90f7-6c7b7efc96f5",
+      "status": "Accepted"
+    }
+  },
+  "app_and_dmg_stapled": true,
+  "app_and_dmg_gatekeeper": "accepted, Notarized Developer ID",
+  "copied_app_deep_strict_signature": "passed",
+  "artifacts": [
+    {
+      "artifact": "Orion-0.6.10.m-Apple-Silicon.dmg",
+      "bytes": 1509640730,
+      "sha256": "ec51d52de5692ffcaa84f398c96f119e26f2474c51dac7152eaf78e01770ce31"
+    },
+    {
+      "artifact": "Orion-0.6.10-Apple-Silicon.app.tar.gz",
+      "bytes": 1507581026,
+      "sha256": "5cb0e77c25afa843bbf4b55d55e51f662381ac92e1d1a157bd120174c8701d57"
+    },
+    {
+      "artifact": "Orion-0.6.10-Apple-Silicon.app.tar.gz.sig",
+      "bytes": 452,
+      "sha256": "488f5253c627d65df12660d82daf424833b8caf41b1f654323d2b8f628da86b4"
+    },
+    {
+      "artifact": "Orion-0.6.10-SHA256SUMS.txt",
+      "bytes": 389,
+      "sha256": "484730ae17446207b0b904583d8d078dda49a13dfffdf7f328c227c4b5c7a2a8"
+    },
+    {
+      "artifact": "latest.json",
+      "bytes": 1693,
+      "sha256": "eac44342cea0b8435eb75053043d8607567c683ba22ef2bfdb0c93a147fff065"
+    }
+  ],
+  "updater": {
+    "signature": "verified",
+    "signed_version": "0.6.10",
+    "extracted_archive_identity_signature_ticket_gatekeeper": "passed",
+    "installed_over_user_app": false,
+    "endpoint": "https://github.com/zug11/orion/releases/latest/download/latest.json"
+  },
+  "verification": {
+    "renderer_tests_passed": 4313,
+    "renderer_tests_skipped": 1,
+    "native_tests_passed": 379,
+    "native_tests_ignored": 8,
+    "mcp_tests_passed": 153,
+    "updater_signing_tests_passed": 8,
+    "renderer_typecheck_and_production_build": "passed",
+    "rustfmt_app_and_connector": "passed",
+    "copied_app_bundled_mcp_and_codex_protocol_harnesses": "passed",
+    "copied_app_whisper_ocr_downloader_and_deno_version_checks": "passed",
+    "independently_recomputed_source_and_renderer_fingerprints": "matched",
+    "apple_ticket_contents": "app and five bundled executable code hashes matched both submissions",
+    "renderer_at_normal_and_narrow_widths": "Built renderer checked in isolated WebKit including Chat and Voice settings at 1024 x 680.",
+    "voice_fixture": "Simulated transcripts returned 39 open and 75 total tickets. At 1240 and 440 pixels, opening activity left the composer fixed. Retry was available for failed research.",
+    "live_voice_provider_or_microphone_tested": false
+  }
+}

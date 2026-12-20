@@ -1,0 +1,4 @@
+ec51d52de5692ffcaa84f398c96f119e26f2474c51dac7152eaf78e01770ce31  Orion-0.6.10.m-Apple-Silicon.dmg
+5cb0e77c25afa843bbf4b55d55e51f662381ac92e1d1a157bd120174c8701d57  Orion-0.6.10-Apple-Silicon.app.tar.gz
+488f5253c627d65df12660d82daf424833b8caf41b1f654323d2b8f628da86b4  Orion-0.6.10-Apple-Silicon.app.tar.gz.sig
+eac44342cea0b8435eb75053043d8607567c683ba22ef2bfdb0c93a147fff065  latest.json
