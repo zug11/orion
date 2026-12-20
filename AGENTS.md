@@ -4845,6 +4845,15 @@ speech and provider-supplied arguments have no ticket mutation authority.
 Spoken calendar and ticket requests on both voice connections use the same
 human-transcript route in `SpaceVoice.tsx`. `voiceWorkspace.ts` resolves
 local reads, ticket creation, column/board moves, and all-day scheduling.
+`voiceTicketRead.ts` answers ticket lists, backlog and board checks and
+inventory summaries from the same Space's durable tickets. Open work is the
+default. Explicit all-ticket requests include Done. Count every match locally.
+Prefer open titles and read up to three at a time. A follow-up summary or
+“next three” reuses the last filter, rechecks the live list and restarts
+pagination if the ordered IDs changed. Keep that context local to consecutive
+turns in the same call and Space. The spoken count never supplies evidence
+or authority. Only the brief answer goes to Voice. Topic analysis remains
+available through the normal research path.
 `voiceCalendar.ts` reads the same picked dates, open ticket deadlines and
 undismissed inferred mentions as Home. Relative spoken dates use the local
 day of the request. Date moves patch a ticket's due date or replace one
@@ -4930,6 +4939,14 @@ Ambiguous controls expose host-authored choices carrying the exact worker ID and
 revision. Recheck unique identity, revision and action eligibility when answering;
 stale choices cannot silently select another worker. Planning, awaiting details,
 queued research, active research and a ready result remain distinct states.
+Browser and native routing use the same read-only `voice-routing` mode and
+`voiceRoutingProtocol.json`. Request the decision object directly and parse
+it in the host against captured IDs, revisions and the original human turn.
+An invalid plan gets one internal repair before any workers start. Keep the
+diagnostic out of the spoken response and show a short recovery message.
+For read-only Voice research the written reply and spoken finding share one
+twelve-passage citation limit. Excess references allow one shorter answer
+from retained evidence even on the final turn. Revalidate it fully.
 `voiceConversation.ts` groups same-speaker fragments across duplex
 backchannels and associates delegation offsets with the original utterance and
 captured note. Once dispatched, another explicit assignment or a silence of at
@@ -5289,12 +5306,15 @@ the ordinary Chat launcher. No result opens Chat or captures the writer's cursor
 
 The full main Chat screen presents voice workers through their orbs and spoken
 responses only. `ChatDock` passes `hideConversationText` to its retained
-`SpaceVoice`: do not mount worker Markdown, progress, receipts or View conversation,
+`SpaceVoice`: do not mount worker Markdown, progress logs, receipts or View conversation,
 and do not publish worker content as a reason to reveal or expand the text pane.
 Ordinary typed Chat history remains visible. Research, routing, spoken summaries,
-captured ownership and retained findings continue unchanged. Keep actionable
-disconnect/status notices and compact failed-worker alerts with Retry
-research beside voice controls, even when worker prose is hidden. Clarification
+captured ownership and retained findings continue unchanged. During a call,
+`VoiceActivityLine` separates microphone state from worker phases below the
+orbs. Open its disclosure for local ticket results, failures, Retry research
+and Retry voice summary. A prior save receipt prevents a duplicate retry.
+Keep feedback out of the typing field and preserve its geometry and focus.
+After a disconnect retain actionable recovery beside the controls. Clarification
 uses its own choice-and-optional-text form above the ordinary composer, outside
 that composer's form. Keep its actions visible in narrow windows. When Chat is
 collapsed, move that question to the floating voice controls rather than a hidden

@@ -28,6 +28,22 @@ beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(0); });
 afterEach(() => vi.useRealTimers());
 
 describe("incremental synthesis and the conversation floor", () => {
+  it.each(["audio", "new turn", "timeout", "handoff"])("distinguishes a sent reply from audible output until %s", async end => {
+    const { scheduler, add, changeTopic } = setup();
+    add(finding("a"));
+    expect(scheduler.displayStatus("a", 1)).toBe("preparing");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(scheduler.status("a", 1)).toBe("shared");
+    expect(scheduler.displayStatus("a", 1)).toBe("awaiting");
+    expect(scheduler.displayStatus("a", 2)).toBeUndefined();
+    if (end === "audio") scheduler.audio({ ...silentVoiceActivity(), outputActive: true, outputMeasured: true });
+    if (end === "new turn") changeTopic();
+    if (end === "timeout") await vi.advanceTimersByTimeAsync(15_000);
+    if (end === "handoff") scheduler.handoff();
+    expect(scheduler.displayStatus("a", 1)).toBe("shared");
+    scheduler.reset();
+    expect(vi.getTimerCount()).toBe(0);
+  });
   it("synthesizes while the voice speaks, protects a short mid-sentence gap, then sends one contribution", async () => {
     const { options, scheduler, add } = setup();
     scheduler.transcript("assistant", 0, "The useful distinction here is");

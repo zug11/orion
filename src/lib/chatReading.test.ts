@@ -69,6 +69,26 @@ describe("adaptive Chat reading", () => {
     }, { focusNoteId: "story" });
   });
 
+  it.each([false, true])("repairs excess Voice citations once from retained evidence, repeated overflow=%s", async repeat => {
+    const snapshot = createEmptySnapshot("Stories", NOW, "stories");
+    snapshot.notes = [note("first", "First story. ".repeat(8_000)), note("second", "Second story. ".repeat(8_000))];
+    let turn = 0;
+    const result = runChatReading(snapshot, "Compare stories", async request => {
+      const context = packet(request);
+      if (turn++ === 0) return { reply: "", readRequests: snapshot.notes.map(n => read("note-full", n.id)) };
+      if (turn === 3) {
+        expect(context.finalizing).toBe(true);
+        expect(context.correction).toContain("12 distinct evidence IDs");
+        if (!repeat) return { reply: "Comparison [[" + context.evidence[0].id + "]]", readRequests: [] };
+      }
+      return { reply: context.evidence.slice(0, 12).map((e: {id: string}) => "Finding [[" + e.id + "]]").join(" "),
+        voice: { label: "Stories", summary: "Comparison [[" + context.evidence[12].id + "]]" }, readRequests: [] };
+    }, { onWorkLabel: vi.fn() });
+    if (repeat) await expect(result).rejects.toThrow("I couldn’t verify the answer");
+    else expect((await result).evidence).toHaveLength(1);
+    expect(turn).toBe(3);
+  });
+
   it("marks evicted documents incomplete and keeps final citations bounded independently of the reading workspace", async () => {
     const snapshot = createEmptySnapshot("Stories", NOW, "stories");
     snapshot.notes = [note("first", "First story. ".repeat(8_000)), note("second", "Second story. ".repeat(8_000)), note("third", "Third story. ".repeat(8_000))];

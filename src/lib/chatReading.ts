@@ -350,7 +350,7 @@ class ChatReadingSession {
     const cited = new Map<string, ChatEvidence>();
     const reply = resolveChatEvidenceMarkers(checkpoint.finding, this.evidence, cited);
     if (!cited.size) throw new Error("A research update needs exact supporting citations from retained evidence; progress alone is not a finding.");
-    if (cited.size > MAX_CHAT_EVIDENCE) throw new Error("Use at most twelve exact passages in an intermediate finding.");
+    if (cited.size > MAX_CHAT_EVIDENCE) throw new Error("The research update exceeded the limit of twelve passages. Try a narrower question.");
     this.decisions = [...new Set([...this.decisions, ...checkpoint.decisions])].slice(-8);
     this.openQuestions = checkpoint.openQuestions;
     const evidence = [...cited.values()];
@@ -818,7 +818,7 @@ class ChatReadingSession {
     // Validate/register each citation now. Expand markers and append retained
     // quotes only after the model's original action passes the host firewall.
     for (const action of noteActions) resolveChatEvidenceMarkers(action.body, this.evidence, cited);
-    if (cited.size > MAX_CHAT_EVIDENCE) throw new Error("Use at most twelve distinct supporting passages in the final answer and note actions. Consolidate citations without inventing support.");
+    if (cited.size > MAX_CHAT_EVIDENCE) throw new CitationBudgetError();
     const intent = editNoteId ? parseChatEditIntent(result.editIntent) : "none";
     if (editNoteId && intent !== "none" && result.noteEdits?.length && result.noteRewrite?.trim()) {
       throw new Error("Return one proposal representation: exact noteEdits or a complete noteRewrite, never both.");
@@ -838,6 +838,10 @@ class ChatReadingSession {
         ...(webErrors.length ? { issue: webErrors[webErrors.length - 1] } : {}) } } : {}),
       evidence: [...cited.values()], coverage: this.coverage(limited) };
   }
+}
+
+class CitationBudgetError extends Error {
+  constructor() { super("I couldn’t verify the answer within the limit of twelve passages. Try a narrower question."); }
 }
 
 export async function runChatReading(
@@ -959,11 +963,12 @@ export async function runChatReading(
     if (selected?.passage?.trim()) await read([{ kind: "note", id: selected.noteId, query: truncateUnicode(selected.passage, 600), start: null }], !!options.resume);
     checkpoint();
     let noProgress = 0;
-    let formatRepairUsed = false;
+    let formatRepairUsed = false, citationRepair = false;
     let correction: string | undefined = editing ? "The current user explicitly requested an unsaved revision to the captured note. Use the exact current-note evidence to return an edit proposal for review, not a draft only in the reply. Infer focused versus rewrite from the request; never save or choose a different target." : undefined;
     for (let turn = 0; ; turn += 1) {
       assertCurrent();
-      const finalizing = (!session.hasWebResearch() && turn >= MAX_CHAT_READING_TURNS - 1) || noProgress >= 2 || session.webStalled();
+      const budgetLimited = (!session.hasWebResearch() && turn >= MAX_CHAT_READING_TURNS - 1) || noProgress >= 2 || session.webStalled();
+      const finalizing = citationRepair || budgetLimited;
       options.onProgress?.(finalizing ? "Writing an answer" : "Considering the evidence");
       const readAnswer = () => driver({ ...request, mode: "chat-reading", readingContext: session!.packet(finalizing,
         [scopeInstruction, correction].filter(Boolean).join("\n\n") || undefined, !!options.onCheckpoint, !!options.onWorkLabel, editBoundary, options.inlineVisuals) }, controller.signal);
@@ -1016,7 +1021,7 @@ export async function runChatReading(
         }
         const suggested = options.inlineVisuals ? chatVisualSuggestion(result.reply) : { reply: result.reply };
         if (!suggested.reply.trim()) throw new Error("Chat returned no answer. Answer with the available evidence or explain the gap.");
-        const finished = session.finish({ ...result, reply: suggested.reply, noteActions: request.allowNoteActions ? result.noteActions : undefined }, finalizing, request.editNoteId);
+        const finished = session.finish({ ...result, reply: suggested.reply, noteActions: request.allowNoteActions ? result.noteActions : undefined }, budgetLimited, request.editNoteId);
         if (editBoundary && finished.editProposal) validateChatEditPassage(finished.editProposal, editBoundary.passage);
         if (editing && !finished.editProposal) throw new Error("Prepare reviewable changes to the attached note using noteEdits or noteRewrite. A reply alone does not fulfill the user's editing request.");
         checkpoint();
@@ -1039,6 +1044,13 @@ export async function runChatReading(
       } catch (error) {
         // Stale authority is not a model-format error and must not be retried.
         assertCurrent();
+        if (error instanceof CitationBudgetError && options.onWorkLabel && !citationRepair && !request.allowNoteActions && !request.editNoteId) {
+          // Reuse the evidence already read. Keep the same limits, including
+          // citations shared between the spoken finding and written reply.
+          citationRepair = true;
+          correction = "Return a shorter supported answer now. Use at most " + MAX_CHAT_EVIDENCE + " distinct evidence IDs across the reply and voice summary combined. Reuse the same IDs for speech. Omit less important claims, preserve uncertainty and cite every remaining claim. Do not request new reads.";
+          continue;
+        }
         if (finalizing) throw error;
         correction = error instanceof Error ? error.message : "The response was invalid. Use the supplied reading and citation contract.";
         noProgress += 1;

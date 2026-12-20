@@ -1127,7 +1127,9 @@ around Home, Notes, Sources and Chat. A glass pill follows
 you through notes and views in the same Space and window, with microphone mute,
 end call, Chat and a small Voice options menu. Findings and saved-note links
 appear in the conversation, with controls to read aloud, discuss, keep or retry
-a result. Worker queues and counts stay out of the interface. Voice options
+a result. In full Chat, the status under the orbs opens a compact list of
+active and finished requests. Ticket results and retry controls appear there
+on demand, leaving the text field at its usual size. Voice options
 contains Stop research and Clear voice chat; opening it keeps the pill compact. Retained results keep one shared Chat launcher after a
 call ends; clearing voice work restores the ordinary Chat bubble. Collapsing Chat keeps the call;
 changing Space ends it. Dictation into a note remains a separate control.
@@ -1141,9 +1143,16 @@ voice, or use the **Voice** button. The composer stays anchored at the bottom.
 Long prompts and the expanded panel stay within the window; reduced-motion and
 keyboard controls are supported.
 
-The central orb follows the main voice, while worker orbs represent actual
-assignments. Small update beads and a receiving reaction mark useful findings;
-finished work settles and becomes available for its own conversation. Select a
+Ask “List my tickets” for open work or “List all my tickets” to include Done.
+Orion counts the matching tickets in this Space and reads up to three titles
+at a time. Say “Next three” to continue or “Summarise them” for a breakdown
+by status and board. Orion checks the current list again on each follow-up.
+
+The central orb follows the main voice. Each worker orb represents an
+assignment. One moving arc means research is running. Two shorter arcs mean
+Orion is preparing a reply or waiting to speak. A check marks a result you
+can discuss even if you missed the audio. An exclamation mark points to a
+problem. The text below the orbs also describes these states. Select a
 finished worker to discuss its retained evidence, then return to the centre.
 Switching opens a fresh voice connection and may incur connection latency and
 additional session usage. New research from that worker returns the conversation

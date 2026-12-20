@@ -13,7 +13,7 @@ beforeEach(() => {
   const noop = () => undefined;
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     setTransform: noop, clearRect: noop, save: noop, restore: noop, translate: noop, scale: noop, rotate: noop,
-    beginPath: noop, arc: noop, ellipse: noop, fill: noop, stroke: noop, createRadialGradient: () => ({ addColorStop: noop }),
+    beginPath: noop, arc: noop, ellipse: noop, fill: noop, fillText: noop, stroke: noop, createRadialGradient: () => ({ addColorStop: noop }),
   } as unknown as CanvasRenderingContext2D);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); nextFrame = undefined; });
@@ -26,6 +26,18 @@ function props(): VoiceConstellationProps {
     ] };
 }
 describe("live constellation controls", () => {
+  it("keeps a finished reader busy while preparing speech and labels the wait and final result separately", () => {
+    const input = props();
+    const { rerender } = render(<VoiceConstellation {...input} stages={new Map([["ready", "preparing"]])} thinking/>);
+    tick(100);
+    expect(screen.getByRole("button", { name: /Compare the notes.*Preparing reply/ })).toHaveAttribute("aria-busy", "true");
+    rerender(<VoiceConstellation {...input} stages={new Map([["ready", "awaiting"]])} thinking/>);
+    tick(170);
+    expect(screen.getByRole("button", { name: /Compare the notes.*Waiting to speak/ })).toBeVisible();
+    rerender(<VoiceConstellation {...input} stages={new Map([["ready", "shared"]])}/>);
+    tick(250);
+    expect(screen.getByRole("button", { name: /Compare the notes.*Ready/ })).toHaveAttribute("aria-busy", "false");
+  });
   it("shows a thinking ring without flashing an orb for undecided conversation routing", () => {
     const input = props(); input.jobs = [{ ...input.jobs[0], phase: "routing", provisional: true }];
     const { container, rerender } = render(<VoiceConstellation {...input} thinking />); tick(100);

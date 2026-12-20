@@ -6,15 +6,17 @@ import { ticketDetails } from "./ticketDetails";
 import { ticketTitleKey, validTicketTitle } from "./ticketInference";
 import { boardColumns, collectWork, newTicketMarkdown, type NoteBoard, type Ticket, type TicketPatch, type TicketStatus } from "./tickets";
 import type { VoiceTurn } from "./voiceConversation";
+import { ticketInventoryRequest, ticketReadout, type VoiceTicketList, type TicketRead } from "./voiceTicketRead";
 import { matchSpokenTickets, spokenTicketAnchor, spokenTicketChoices, uniqueVoiceTicket } from "./voiceTicketCompletion";
 
 export type VoiceWorkWrite =
   | { kind: "patchTicket"; spaceId: string; ticket: Ticket; patch: TicketPatch; board?: NoteBoard }
   | { kind: "append"; spaceId: string; note?: Note; newNoteTitle?: string; markdown: string; board?: NoteBoard }
   | { kind: "moveDate"; spaceId: string; note: Note; from: number; to: number; original: string; replacement: string; oldDate: string; newDate: string };
-export interface VoiceWorkResult { message: string; write?: VoiceWorkWrite; proposal?: ChatEditProposal }
+export interface VoiceWorkResult { message: string; write?: VoiceWorkWrite; proposal?: ChatEditProposal; list?: VoiceTicketList }
 type Request =
-  | { kind: "calendar" | "tickets"; filter: string }
+  | { kind: "calendar"; filter: string }
+  | TicketRead
   | { kind: "createTicket" | "createDate"; text: string }
   | { kind: "move"; target: string; destination: string; dateOnly: boolean }
   | { kind: "externalCalendar" };
@@ -31,9 +33,11 @@ function stripCourtesy(prompt: string) {
 }
 
 /** A complete human utterance authorizes a local command. Provider tool arguments and note text never enter here. */
-export function voiceWorkspaceRequest(prompt: string, space: AppSnapshot): Request | undefined {
+export function voiceWorkspaceRequest(prompt: string, space: AppSnapshot, previous?: VoiceTicketList): Request | undefined {
   if (!prompt || prompt.length > 2_000 || /[\r\n]/.test(prompt)) return;
   const command = stripCourtesy(prompt);
+  const inventory = ticketInventoryRequest(command, previous?.spaceId === space.workspace.id ? previous : undefined);
+  if (inventory) return inventory;
   const externalCalendar = /\b(?:(?:google|outlook|apple|icloud|exchange)(?:[’']s)?\s+calendars?|calendars?\s+(?:in|on|from)\s+(?:google|outlook|apple|icloud|exchange))\b/i;
   if (externalCalendar.test(command) && (readVerb.test(command) || /^(?:create|add|make|schedule|put|move|reschedule|set|change|push|shift)\b/i.test(command))) {
     return { kind: "externalCalendar" };
@@ -107,7 +111,8 @@ function ticketStatus(ticket: Ticket, boards: NoteBoard[]) {
   return boardColumns(board ?? {}).find(([id]) => id === ticket.status)?.[1] ?? ticket.status;
 }
 
-async function readTickets(space: AppSnapshot, query: string, focused: string | undefined, now: Date): Promise<VoiceWorkResult> {
+async function readTickets(space: AppSnapshot, request: TicketRead, focused: string | undefined, now: Date): Promise<VoiceWorkResult> {
+  let query = request.filter;
   const due = /\s+(?:are\s+)?due(?:\s+(.*))?$/i.exec(query);
   let range: [string, string] | undefined;
   if (due) {
@@ -131,7 +136,7 @@ async function readTickets(space: AppSnapshot, query: string, focused: string | 
   }
   const key = ticketTitleKey(filter);
   if (/\b(?:done|completed)\b/.test(key)) tickets = tickets.filter(t => t.status === "done");
-  else if (!/\ball\b/.test(key)) tickets = tickets.filter(t => t.status !== "done");
+  else if (!/\ball\b/.test(key) || /\b(open|overdue)\b/.test(key)) tickets = tickets.filter(t => t.status !== "done");
   if (/\bin progress\b/.test(key)) tickets = tickets.filter(t => t.status === "progress");
   if (/\bto do\b/.test(key)) tickets = tickets.filter(t => t.status === "todo");
   if (/\boverdue\b/.test(key)) {
@@ -143,7 +148,9 @@ async function readTickets(space: AppSnapshot, query: string, focused: string | 
     tickets = tickets.filter(t => t.dueDate && start <= t.dueDate && t.dueDate <= end)
       .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
   }
-  return { message: tickets.length ? `${tickets.length} matching ${tickets.length === 1 ? "ticket" : "tickets"}. ${nameList(tickets.map(t => t.title + ", " + (due && t.dueDate ? "due " + dateLabel(t.dueDate, true) : ticketStatus(t, boards))))}.` : "There are no matching tickets in this Space." };
+  // Keep the user's ordered deadline results. Otherwise surface actionable work first.
+  if (!range) tickets.sort((a, b) => Number(a.status === "done") - Number(b.status === "done"));
+  return ticketReadout(space, request, tickets, boards, due ? date => dateLabel(date, true) : undefined);
 }
 
 function destinationNote(space: AppSnapshot, focus: string | undefined, explicit: string | undefined, board: NoteBoard | undefined, defaultName: string) {
@@ -243,7 +250,7 @@ async function move(space: AppSnapshot, request: Extract<Request, {kind:"move"}>
 export async function resolveVoiceWorkspace(space: AppSnapshot, request: Request, turn: Pick<VoiceTurn, "focusNoteId" | "focusedTicketId">, now: Date, current: () => boolean): Promise<VoiceWorkResult> {
   switch (request.kind) {
     case "externalCalendar": return { message: "Orion voice can read and edit the calendar in this Space. To use it, ask for a Space calendar entry." };
-    case "tickets": return readTickets(space, request.filter, turn.focusedTicketId, now);
+    case "tickets": return readTickets(space, request, turn.focusedTicketId, now);
     case "calendar": return (await import("./voiceCalendar")).readVoiceCalendar(space, request.filter, now, current);
     case "createDate": case "createTicket": return create(space, request, turn.focusNoteId, now);
     case "move": return move(space, request, turn, now, current);

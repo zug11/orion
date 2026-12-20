@@ -1,3 +1,4 @@
+import { workerStage, type FindingStage } from "./VoiceActivityLine";
 import type { Settings } from "../types";
 import { resolveAtmospherePalette } from "../lib/homeAtmosphere";
 import { resolveThemeMode, resolveThemePalette } from "../lib/theme";
@@ -16,6 +17,7 @@ export interface VoiceConstellationProps {
   activity: VoiceActivity;
   muted: boolean;
   thinking?: boolean;
+  stages?: ReadonlyMap<string, FindingStage>;
   jobs: readonly VoiceWorkOrder[];
   focusedJobId?: string;
   dismissedJobIds?: readonly string[];
@@ -58,8 +60,8 @@ function daylightOrbColors(settings?: Settings) {
   };
 }
 const workerTint: RGB[] = [[115, 211, 204], [223, 179, 132], [174, 156, 235], [218, 128, 147], [138, 176, 230], [195, 207, 133]];
-function workerLabel(job: VoiceWorkOrder) {
-  if (job.state !== "running") return job.state === "completed" && job.result ? "Open worker conversation" : job.state;
+function workerLabel(job: VoiceWorkOrder, delivery?: FindingStage) {
+  if (job.state !== "running") return job.state === "completed" && job.result ? workerStage(job, delivery) + " · Open worker conversation" : job.state;
   const status = job.phase === "queued" ? "Queued; waiting to begin research" : job.phase === "routing" ? "Understanding request; research has not started" : job.phase === "clarifying" ? "Waiting for details; research has not started" : "Researching";
   return `${status}; drag out or press Delete to cancel`;
 }
@@ -223,15 +225,22 @@ export function VoiceConstellation(props: VoiceConstellationProps) {
         context.restore();
       }
       const tint = (slot: number) => blend(palette.body, workerTint[slot % workerTint.length], [.34, .52, .45, .36, .35, .35][slot % workerTint.length]);
-      const ring = (point: OrbCircle, rgb: RGB, slot: number) => {
+      const ring = (point: OrbCircle, rgb: RGB, slot: number, preparing = false) => {
         const radius = point.radius + (sidebar ? 1 : small ? 2 : 4);
         const ringColor = mode === "light" ? lightGlassTint(rgb, 194, .82) : rgb;
-        const angle = reduced ? -.8 : scene.phase * 1.7 + slot * .65;
+        const angle = reduced ? -.8 : scene.phase * (preparing ? -2 : 1.7) + slot * .65;
         context.save(); context.lineWidth = sidebar ? 1 : small ? 1.4 : 2; context.lineCap = "round";
         context.strokeStyle = color(ringColor, contrast ? .5 : .18);
         context.beginPath(); context.arc(point.x, point.y, radius, 0, Math.PI * 2); context.stroke();
         context.strokeStyle = color(blend(ringColor, mode === "light" ? white : palette.highlight, .4), contrast ? 1 : .88);
-        context.beginPath(); context.arc(point.x, point.y, radius, angle, angle + Math.PI * 1.2); context.stroke(); context.restore();
+        if (preparing) {
+          for (const start of [angle, angle + Math.PI]) {
+            context.beginPath(); context.arc(point.x, point.y, radius, start, start + Math.PI * .55); context.stroke();
+          }
+        } else {
+          context.beginPath(); context.arc(point.x, point.y, radius, angle, angle + Math.PI * 1.2); context.stroke();
+        }
+        context.restore();
       };
       const working = new Set(current.jobs.filter(job => job.state === "running" && job.phase !== "queued" && job.phase !== "clarifying").map(job => job.id));
       companions.forEach(point => sphere(point, point.slot < 6 ? tint(point.slot) : blend(palette.body, palette.highlight, .25), 1, contrast ? .72 : .48));
@@ -242,7 +251,25 @@ export function VoiceConstellation(props: VoiceConstellationProps) {
         sphere(point, ready ? blend(tint(body.slot), palette.highlight, .14) : tint(body.slot), body.stretch,
           body.returned ? 1 : body.state === "failed" || body.state === "cancelled" ? .48 : live ? 1 : .55,
           body.finished * .55 + (ready ? .25 : 0), current.focusedJobId === body.id);
-        if (!body.returned && (working.has(body.id) || current.thinking && current.focusedJobId === body.id && !current.activity.outputActive)) ring(point, tint(body.slot), body.slot);
+        if (body.returned) return;
+        const delivery = current.stages?.get(body.id);
+        if (working.has(body.id) || current.thinking && current.focusedJobId === body.id && !current.activity.outputActive) ring(point, tint(body.slot), body.slot);
+        else if ((delivery === "preparing" || delivery === "awaiting" || delivery === "waiting") && !current.focusedJobId) ring(point, tint(body.slot), body.slot, true);
+        else if (!small && !sidebar && (ready || body.state === "failed")) {
+          // A stationary mark keeps waiting, success and failure distinct,
+          // including with reduced motion or a monochrome theme.
+          context.save();
+          const problem = body.state === "failed" || delivery === "failed";
+          const r = Math.max(6, Math.min(9, point.radius * .58));
+          context.translate(point.x + point.radius * .72, point.y + point.radius * .72);
+          context.fillStyle = mode === "light" ? "#233042" : "#f3f5f8";
+          context.beginPath(); context.arc(0, 0, r, 0, Math.PI * 2); context.fill();
+          context.fillStyle = mode === "light" ? "#fff" : "#182237";
+          context.textAlign = "center"; context.textBaseline = "middle";
+          context.font = "600 " + Math.round(r * 1.55) + "px system-ui";
+          context.fillText(problem ? "!" : delivery === "waiting" || delivery === "awaiting" || delivery === "preparing" ? "…" : "✓", 0, 0);
+          context.restore();
+        }
       };
       scene.workers.forEach((body, index) => { if (body.y < 0) drawWorker(index); });
       for (const packet of scene.packets) {
@@ -332,9 +359,9 @@ export function VoiceConstellation(props: VoiceConstellationProps) {
         aria-busy={!props.focusedJobId && !!props.thinking} aria-description={props.focusedJobId ? "Main conversation paused; select to resume." : undefined}
         onPointerDown={event => event.preventDefault()} onClick={() => props.onFocus(undefined)} />
       {props.jobs.filter(job => visibleIds.includes(job.id)).map(job => <button type="button" key={job.id} ref={element => { if (element) { targets.current.set(job.id, element); Object.assign(element.style, targetStyles.current.get(job.id)); } else targets.current.delete(job.id); }}
-        className="voice-constellation__target" aria-label={`${job.subject}. ${workerLabel(job)}`} title={job.subject}
+        className="voice-constellation__target" aria-label={`${job.subject}. ${workerLabel(job, props.stages?.get(job.id))}`} title={job.subject + " · " + workerStage(job, props.stages?.get(job.id))}
         aria-disabled={job.state !== "completed" || !job.result} aria-pressed={props.focusedJobId === job.id}
-        aria-busy={job.state === "running" && job.phase !== "queued" && job.phase !== "clarifying"}
+        aria-busy={job.state === "running" ? job.phase !== "queued" && job.phase !== "clarifying" : props.stages?.get(job.id) === "preparing"}
         onPointerDown={event => { if (event.button !== 0 || !motion.beginDrag(job.id)) return; shaderHover.current?.rotation.leave(); event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); gesture.current = { id: job.id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }; }}
         onPointerUp={event => endDrag(event, false)} onPointerCancel={event => endDrag(event, true)}
         onLostPointerCapture={event => endDrag(event, true)}

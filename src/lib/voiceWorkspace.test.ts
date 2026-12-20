@@ -27,6 +27,47 @@ async function say(text: string, space = fixture(), focusNoteId?: string) {
 }
 
 describe("spoken work in the current Space", () => {
+  it("summarises the full live set, including Done, after a short first page", async () => {
+    const space = fixture();
+    const rows = Array.from({ length: 75 }, (_, i) => {
+      const done = i < 36;
+      const destination = i < 65 ? "b1" : i === 74 ? "-" : "b2";
+      return "- [" + (done ? "x" : " ") + "] Item " + i + " <!-- orion-ticket:v1 t-" + i + (done ? " done " : " todo ") + destination + " -->";
+    });
+    space.notes = [note([boardMarker(board), boardMarker({ id: "b2", title: "Design" }), ...rows].join("\n\n"))];
+    const first = await say("Hey Orion, can you list all my tickets?", space);
+    expect(first.list?.rows).toHaveLength(75);
+    expect(first.message).toContain("39 open and 36 done");
+    expect(first.message.match(/Item \d+/g)).toEqual(["Item 36", "Item 37", "Item 38"]);
+    const follow = (text: string) => resolveVoiceWorkspace(space, voiceWorkspaceRequest(text, space, first.list)!, {}, now, () => true);
+    for (const prompt of ["Can you summarise the 75 tickets?", "Summarize those 75 tickets", "Summarise the seventy-five tickets", "Give me a breakdown of them"]) {
+      const result = await follow(prompt);
+      expect(result.message).toContain("75 tickets in total. 39 open and 36 done.");
+      expect(result.message).toContain("29 on Launch, 9 on Design, 1 without a board");
+      expect(result.write).toBeUndefined();
+      expect(result.message).not.toContain("Item ");
+      expect(result.list?.next).toBe(3);
+    }
+    expect((await follow("Next three")).message.match(/Item \d+/g)).toEqual(["Item 39", "Item 40", "Item 41"]);
+    expect((await say("List tickets", space)).list?.rows).toHaveLength(39);
+    expect((await say("Summarise all open tickets", space)).list?.rows).toHaveLength(39);
+    space.notes = [note(rows.slice(1).join("\n"))];
+    expect((await follow("Next three")).message).toContain("list changed");
+    expect((await follow("Can you summarise the 75 tickets?")).message).toContain("74 tickets in total");
+  });
+  it("recognises a Space backlog and named boards without swallowing a new subject or a command", async () => {
+    const space = fixture();
+    for (const prompt of ["Can you see the backlog or live kanban board?", "Can you see my tickets?", "What's on my board?", "Check the Launch board", "How many open tickets do we have?"]) {
+      expect((await say(prompt, space)).message).toContain("1 ticket open");
+    }
+    const { list } = await say("List tickets on the Launch board", space);
+    expect(voiceWorkspaceRequest("summarise them", space, list)).toMatchObject({ filter: "tickets on the Launch board", summary: true });
+    expect(voiceWorkspaceRequest("next three", { ...space, workspace: { ...space.workspace, id: "other" } }, list)).toBeUndefined();
+    for (const prompt of ["Can you summarise the 11 user personas as well?", "Summarise my tickets by theme", "What is a kanban board?", "Compare tickets against the design brief"]) {
+      expect(voiceWorkspaceRequest(prompt, space, list)).toBeUndefined();
+    }
+    expect(voiceWorkspaceRequest("Move the venue ticket to Review", space, list)?.kind).toBe("move");
+  });
   it("reads real ticket titles, board status and ticket detail; limits completed work to explicit requests", async () => {
     expect((await say("Which tickets are open?")).message).toContain("Book venue, In progress");
     expect((await say("List tickets on the Launch board")).message).not.toContain("Old film");

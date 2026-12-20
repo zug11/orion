@@ -705,7 +705,7 @@ export interface ChatRequest {
   drawingAccountId?: string;
   /** Host-rasterized drawing for an explicit visual review. Never persisted. */
   visualReview?: import("./lib/visualReviewInput").VisualReviewInput;
-  mode?: "chat" | "visual-artifact" | "inline-writing" | "chat-reading" | "chat-suggestions" | "voice-synthesis";
+  mode?: "chat" | "visual-artifact" | "inline-writing" | "chat-reading" | "chat-suggestions" | "voice-synthesis" | "voice-routing";
   prompt: string;
   workspaceName: string;
   notes: ChatNoteContext[];

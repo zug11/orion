@@ -42,7 +42,34 @@
 .space-voice-call--embedded .space-voice-call__pill { width: auto; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
 .space-voice-call--embedded .space-voice-call__pill > button { width: 30px; height: 30px; }
 .space-voice-call--embedded .space-voice-call__expanded { z-index: 4; width: min(280px, calc(100vw - 64px)); max-height: min(40dvh, 340px); border-radius: 16px; }
-.space-voice-call__scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; width: 100%; height: 100%; min-height: 0; padding-bottom: 24px; }
+.space-voice-call__scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; width: 100%; height: 100%; min-height: 0; padding-bottom: 34px; }
+.voice-activity { position: absolute; inset: 0 10px; display: flex; align-items: flex-end; justify-content: center; z-index: 2; pointer-events: none; font-size: 12px; color: var(--text-soft); }
+.voice-activity > * { pointer-events: auto; }
+.voice-activity button { font: inherit; border: none; background: transparent; color: inherit; cursor: pointer; }
+.voice-activity button:focus-visible { outline: 2px solid var(--periwinkle); outline-offset: -2px; }
+.voice-activity .voice-activity__toggle { display: flex; gap: 8px; align-items: center; max-width: 100%; height: 30px; padding: 0 10px; border-radius: 16px; }
+.voice-activity__toggle [role=status] { color: var(--muted); flex: none; }
+.voice-activity__toggle svg { flex: none; transform: rotate(180deg); }
+.voice-activity__toggle[aria-expanded=true] svg { transform: none; }
+.voice-activity__summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voice-activity__summary::before { content: "·"; margin-right: 8px; color: var(--muted); }
+.voice-activity__summary strong { color: var(--danger); font-weight: 550; }
+.voice-activity__panel { position: absolute; bottom: 34px; width: min(420px, 100%); max-height: min(calc(100% - 40px), 44dvh, 360px); overflow: auto; scroll-padding-top: 46px; overscroll-behavior: contain; border-radius: 17px; background: var(--surface-raised); box-shadow: 0 10px 34px #0002; border: 1px solid var(--line); padding: 0 14px 12px; overflow-wrap: anywhere; text-align: left; }
+.voice-activity__panel header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; color: var(--text); font-weight: 600; background: var(--surface-raised); padding: 8px 0; }
+.voice-activity__panel button { padding: 6px; border-radius: 8px; }
+.voice-activity__panel button:enabled:hover, .voice-activity__toggle:hover, .voice-activity__toggle[aria-expanded=true] { background: var(--surface-2); }
+.voice-activity__job, .voice-activity__job > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.voice-activity__job { padding: 9px 0; border-top: 1px solid var(--line); }
+.voice-activity__job strong { font-weight: 500; color: var(--text); }
+.voice-activity__job > div:first-child { flex: 1 1 70%; }
+.voice-activity__job button { text-decoration: underline; }
+.voice-activity__tickets button { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 6px; width: 100%; text-align: left; line-height: 1.4; }
+.voice-activity__tickets button { color: var(--text); }
+.voice-activity__tickets button:disabled { opacity: 1; cursor: default; }
+.voice-activity__tickets small { flex: none; max-width: 38%; color: var(--text-soft); font-size: 11px; text-align: right; }
+.voice-activity__panel .space-voice-call__notice { padding: 0 0 10px; margin: 0; border: 0; max-width: none; font-size: inherit; }
+.space-voice-call--embedded .space-voice-call__feedback { position: absolute; bottom: calc(100% + 10px); right: 0; width: min(320px, calc(100vw - 84px)); max-height: 42dvh; overflow-y: auto; }
+.space-voice-call--embedded .space-voice-call__feedback .space-voice-call__notice { background: var(--surface-raised); }
 .space-voice-call__readiness { position: absolute; bottom: 4px; left: 12px; right: 12px; text-align: center; color: var(--muted); font-size: 11px; line-height: 18px; }
 .sidebar-nav-row > .nav-item { width: 100%; }
 .sidebar-voice-presence { display: block; width: 20px; height: 20px; flex: none; pointer-events: none; }

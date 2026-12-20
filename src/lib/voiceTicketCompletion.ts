@@ -49,6 +49,12 @@ function cardinal(n: number): string {
   return cardinal(Math.floor(n / scale)) + " " + unit + (n % scale ? " " + cardinal(n % scale) : "");
 }
 
+/** Compare a transcript against a known local quantity, never a write target. */
+export function matchesSpokenCount(reference: string, count: number) {
+  const spoken = reference.toLowerCase().replace(/-/g, " ").replace(/(\b(?:hundred|thousand|million)) and /g, "$1 ");
+  return spoken === String(count) || spoken === cardinal(count);
+}
+
 function matchesCode(reference: string, code: string | undefined, numberOnly: boolean): boolean {
   if (!code) return false;
   const [prefix, suffix] = code.toLowerCase().split("-");
@@ -59,7 +65,7 @@ function matchesCode(reference: string, code: string | undefined, numberOnly: bo
   const words = spoken.split(" ");
   const numeric = words.map(word => word === "oh" ? "0" : /^\d+$/.test(word) ? word : String(digits.indexOf(word)));
   if (numeric.every(part => /^\d+$/.test(part))) return Number(numeric.join("")) === Number(suffix);
-  return spoken.replace(/(\b(?:hundred|thousand|million)) and /g, "$1 ") === cardinal(Number(suffix));
+  return matchesSpokenCount(spoken, Number(suffix));
 }
 
 export type VoiceTicketTargets = { tickets: Ticket[] } | { message: string; choices?: Ticket[] };

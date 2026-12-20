@@ -143,6 +143,25 @@ function ticketCall(provider: "openai" | "elevenlabs", confirm: () => Promise<vo
 }
 
 describe("Space voice work-order integration", () => {
+  it.each(["openai", "elevenlabs"] as const)("keeps a ticket summary local across consecutive %s voice turns", async provider => {
+    const { say, snapshot, update, patch } = ticketCall(provider);
+    const rows = Array.from({ length: 75 }, (_, i) => i < 36
+      ? "- [x] Archived " + i + " <!-- orion-ticket:v1 t-" + i + " done - -->"
+      : "- [ ] Open " + i + " <!-- orion-ticket:v1 t-" + i + " todo - -->");
+    update({ ...snapshot, notes: [{ ...snapshot.notes[0], body: rows.join("\n") }] });
+    await settle();
+    await say("Hey Orion, can you list all my tickets?", 1000);
+    await say("Can you summarise the 75 tickets?", 6000);
+    const results = mock.append.mock.calls.filter(call => call[0] === "thinking" && String(call[1]).includes("workspace_action_result"))
+      .map(call => JSON.parse(String(call[1])).message as string);
+    expect(results).toHaveLength(2);
+    expect(results[0]).toContain("Open 36");
+    expect(results[0]).not.toContain("Archived");
+    expect(results[1]).toContain("75 tickets in total. 39 open and 36 done.");
+    expect(mock.route).not.toHaveBeenCalled();
+    expect(mock.run).not.toHaveBeenCalled();
+    expect(patch).not.toHaveBeenCalled();
+  });
   it.each(["openai", "elevenlabs"] as const)("reads actual Space tickets and waits for the saved %s creation before confirming it once", async provider => {
     let saved!: () => void;
     const write = vi.fn(async (..._args: unknown[]) => new Promise<void>(resolve => { saved = resolve; }));
@@ -609,6 +628,9 @@ describe("Space voice work-order integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Talk to Space" }));
     const failed = { ...finished(), state: "failed" as const, progress: "CHAT_FINAL_MISSING: The provider returned no final answer. Retry this research." };
     publish([failed, finished("astronomy", "Astronomy")]);
+    expect(screen.queryByRole("alert", { name: "Research failed: Climate" })).toBeNull();
+    expect(document.querySelector(".space-voice-call")).not.toHaveTextContent(failed.progress);
+    fireEvent.click(screen.getByRole("button", { name: /Needs attention/ }));
     expect(screen.getByRole("alert", { name: "Research failed: Climate" })).toHaveTextContent(failed.progress);
     expect(screen.queryByText("Climate finding.")).toBeNull();
     expect(screen.queryByText("Astronomy finding.")).toBeNull();
@@ -631,6 +653,7 @@ describe("Space voice work-order integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Talk to Space" }));
     const failure = "Saved to disk before the request changed: Climate notes. No further write was attempted.";
     publish([{ ...finished(), state: "failed", progress: failure, receipt: { savedNoteIds: ["saved-climate"], savedTitles: ["Climate notes"] } }]);
+    fireEvent.click(screen.getByRole("button", { name: /Needs attention/ }));
     expect(screen.getByRole("alert", { name: "Research failed: Climate" })).toHaveTextContent(failure);
     expect(screen.queryByRole("button", { name: /Retry research/ })).toBeNull();
     expect(screen.queryByText("Climate finding.")).toBeNull();

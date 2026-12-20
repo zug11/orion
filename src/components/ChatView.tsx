@@ -221,15 +221,19 @@ export function ChatView({
     if (!input || !field || typeof ResizeObserver === "undefined") return;
     const actions = field.querySelector<HTMLElement>(".chat-composer__actions");
     let width = field.clientWidth, actionsWidth = actions?.clientWidth ?? 0;
+    let resizeFrame = 0;
     const observer = new ResizeObserver(() => {
       const nextActionsWidth = actions?.clientWidth ?? 0;
       if (!field.clientWidth || (field.clientWidth === width && nextActionsWidth === actionsWidth)) return;
       width = field.clientWidth; actionsWidth = nextActionsWidth;
-      sizeComposer(input);
+      // Wrapping Voice controls can resize this same field. Write its new
+      // height outside the observer delivery cycle in WebKit.
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => sizeComposer(input));
     });
     observer.observe(field);
     if (actions) observer.observe(actions);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); cancelAnimationFrame(resizeFrame); };
   }, [passageChat?.key]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messages = snapshot.studio.messages;

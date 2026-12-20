@@ -23,7 +23,9 @@ import { VoiceTurnRouter, type RoutingVoiceTurn } from "../lib/voiceTurnRouter";
 import { VoiceFindingScheduler } from "../lib/voiceFindingScheduler";
 import { synthesizeVoiceFindings } from "../lib/voiceFindingSynthesis";
 import { VoiceNoteEdits } from "../lib/voiceNoteEdits";
-import { directVoiceNoteEdit } from "../lib/voiceWorkOrders";
+import { directVoiceNoteEdit, VoiceRoutingFailure } from "../lib/voiceWorkOrders";
+import { VoiceActivityLine } from "./VoiceActivityLine";
+import type { VoiceTicketList } from "../lib/voiceTicketRead";
 import { VoiceCallLifecycle } from "../lib/voiceCallLifecycle";
 import { VoiceContextUpdates } from "../lib/voiceContextUpdates";
 import { ChatReply } from "./ChatReply";
@@ -125,7 +127,9 @@ export function SpaceVoice(props: Props) {
     budget: turn => Math.min(300_000, 45_000 * Math.ceil((requestedVoiceWorkerCount(turn.prompt) ?? turn.clarification?.workerCount ?? 1) / MAX_VOICE_BATCH_ASSIGNMENTS)),
     route: routeTurn,
     decide: (turn, decision) => { if (!reservations.isCancelled(turn.key)) applyDecision(turn, decision); },
-    failed: reason => setError(reason instanceof Error ? reason.message : String(reason)),
+    failed: reason => setError(reason instanceof VoiceRoutingFailure
+      ? "I couldn’t start that research. Try asking about one specific subject."
+      : reason instanceof Error ? reason.message : String(reason)),
     expired: turn => {
       reservations.expire(turn.key); finishAnswer(turn); publishPending();
       setError(turn.uiAnswer ? "Understanding this answer took too long. You can try again or cancel the question." : "Understanding this request took too long. Please repeat the specific assignment.");
@@ -158,6 +162,10 @@ export function SpaceVoice(props: Props) {
   const [error, setError] = useState("");
   const [clarification, setClarification] = useState("");
   const [notice, setNotice] = useState("");
+  const [ticketList, setTicketList] = useState<VoiceTicketList>();
+  const lastList = useRef<VoiceTicketList | undefined>(undefined);
+  const latestTurn = useRef<VoiceTurn["key"] | undefined>(undefined);
+  function showList(list?: VoiceTicketList) { lastList.current = list; setTicketList(list); }
   const noticeTarget = useRef<Pick<VoiceWorkOrder, "id" | "revision" | "state"> | undefined>(undefined);
   const [readyResult, setReadyResult] = useState<{ id: string; revision: number }>();
   const [keeping, setKeeping] = useState<string>();
@@ -187,7 +195,9 @@ export function SpaceVoice(props: Props) {
   }
 
   const candidates = useMemo(() => activeSpace.current === props.snapshot.workspace.id ? [...jobs, ...routingJobs.filter(job => !jobs.some(existing => existing.id === job.id))] : [], [jobs, routingJobs, props.snapshot.workspace.id]);
-  const thinking = routes.pending.length > 0 || !!editProgress;
+  const stages = useMemo(() => new Map(candidates.map(job => [job.id, deliveries.displayStatus(job.id, job.revision)] as const)), [candidates, deliveries, findingVersion]);
+  const preparing = !focusedJobId && [...stages.values()].some(stage => stage === "preparing" || stage === "awaiting");
+  const thinking = routes.pending.length > 0 || !!editProgress || preparing;
   useEffect(() => {
     const target = noticeTarget.current;
     if (!target) return;
@@ -281,6 +291,8 @@ export function SpaceVoice(props: Props) {
     setNotice("");
   }
   function cancelRouting(preserveQuestion = false) {
+    showList();
+    latestTurn.current = undefined;
     ticketDialogue.reset(); ticketLookup.current?.abort(); ticketLookup.current = undefined;
     const pending = routes.pending;
     routes.clear(); answering.current = undefined;
@@ -338,6 +350,7 @@ export function SpaceVoice(props: Props) {
   useEffect(() => {
     alive.current = true;
     activeSpace.current = props.snapshot.workspace.id;
+    showList();
     setJobs([]); setError(""); setClarification(""); setNotice(""); setReadyResult(undefined); setStatus("idle");
     conversations.current.clear(); focusedConversation.current = undefined; setFocusedJobId(undefined);
     setDismissedJobIds([]);
@@ -731,10 +744,12 @@ export function SpaceVoice(props: Props) {
     const captured = liveProps.current.snapshot, spaceId = captured.workspace.id, received = new Date();
     const current = () => alive.current && voiceCall.acceptsInput && liveProps.current.enabled &&
       generation === voiceCall.generation && conversation.current === owner && liveProps.current.snapshot.workspace.id === spaceId;
-    const publish = (message: string, failed: boolean) => {
+    const publish = (message: string, failed: boolean, list?: VoiceTicketList) => {
       if (!current()) return;
+      if (list && latestTurn.current !== turn.key) return;
       voiceCall.append("thinking", JSON.stringify({ type: "workspace_action_result", message }), voiceCall.delegation(turn.delegationId));
-      if (failed) setError(message); else setNotice(message);
+      if (list) showList(list);
+      if (failed) setError(message); else setNotice(list && liveProps.current.hideConversationText ? "" : message);
       deliveries.enqueue({ text: message, delegationId: turn.delegationId });
     };
     // A read following a write in the same call sees its saved result. Recheck
@@ -759,12 +774,15 @@ export function SpaceVoice(props: Props) {
         }
         await navigation.writeVoiceWork(result.write);
       }
-      publish(result.message, false);
+      publish(result.message, false, result.list);
     }).catch(() => publish("Orion couldn’t verify that request against the current Space. Check the calendar or tickets and try again.", true));
   }
   function considerTurns() {
     for (const receivedTurn of conversation.current.takeTurns()) {
       if (conversation.current.handledTicketRequest(receivedTurn.key) || reservations.isCancelled(receivedTurn.key)) continue;
+      const previousList = lastList.current;
+      latestTurn.current = receivedTurn.key;
+      showList();
       const oldQuestion = ticketDialogue.question;
       const ticketDecision = ticketDialogue.interpret(liveProps.current.snapshot, receivedTurn);
       if (oldQuestion !== ticketDialogue.question) { ticketLookup.current?.abort(); ticketLookup.current = undefined; }
@@ -777,7 +795,7 @@ export function SpaceVoice(props: Props) {
         void handleTicketDecision(turn, ticketDecision);
         continue;
       }
-      const workspaceRequest = voiceWorkspaceRequest(turn.prompt, liveProps.current.snapshot);
+      const workspaceRequest = voiceWorkspaceRequest(turn.prompt, liveProps.current.snapshot, previousList);
       if (workspaceRequest && conversation.current.claimTicketRequest(turn.key)) {
         routes.replace(turn.key); setError("");
         runWorkspaceRequest(turn, workspaceRequest);
@@ -1023,7 +1041,7 @@ export function SpaceVoice(props: Props) {
     </>}
   </div>;
   if (!props.floating) return hasConversation ? <>{questionPanel}{content}{options}</> : null;
-  const scene = <VoiceConstellation settings={props.snapshot.settings} status={status} activity={activity} muted={muted} thinking={thinking} jobs={candidates} focusedJobId={focusedJobId}
+  const scene = <VoiceConstellation stages={stages} settings={props.snapshot.settings} status={status} activity={activity} muted={muted} thinking={thinking} jobs={candidates} focusedJobId={focusedJobId}
     dismissedJobIds={dismissedJobIds} palette={props.voicePalette} onFocus={focusConversation} onDismiss={dismissJob} size="expanded" motion={sceneMotion} onShowConversation={props.hideConversationText ? undefined : props.onShowConversation} />;
   const escape = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -1033,6 +1051,11 @@ export function SpaceVoice(props: Props) {
     else if (embedded) props.onCloseChat?.();
   };
   const voiceStatus = status === "connecting" ? "Connecting…" : status === "disconnected" ? "Disconnected" : muted && active ? "Mic muted" : active ? activity.outputActive && (activity.outputMeasured || activity.measured) ? "Speaking" : "Listening" : running ? "Researching…" : hasConversation ? "Conversation available" : "Ready";
+  const activityJobs = candidates.filter(job => job.state !== "cancelled" && !dismissedJobIds.includes(job.id));
+  const compact = props.hideConversationText && embedded && active;
+  const inlineNotice = notice && <div className="space-voice-call__notice" role="status">
+    {notice}{readyResult && <button type="button" onClick={hearReadyResult}>Hear result</button>}
+  </div>;
   const controls = <section className={`space-voice-call${embedded ? " space-voice-call--embedded" : ""}`} aria-label="Space voice conversation" onKeyDown={escape}>
     {expanded && <div className="space-voice-call__expanded">{options}</div>}
     <div className="space-voice-call__pill">
@@ -1052,6 +1075,7 @@ export function SpaceVoice(props: Props) {
       {!embedded && <button type="button" aria-label="Open chat" title="Open chat" onClick={() => { setExpanded(false); props.onOpenChat?.(); }}><MessageCircle size={17} /></button>}
     </div>
     {!props.clarificationHost && questionPanel && <div className="space-voice-call__question">{questionPanel}</div>}
+    {!compact && <div className="space-voice-call__feedback">
     {props.hideConversationText && (error || notice) ? <div className="space-voice-call__notice" role={error ? "alert" : "status"}>
       {error || notice}
       {!error && readyResult && <button type="button" onClick={hearReadyResult}>Hear result</button>}
@@ -1062,13 +1086,20 @@ export function SpaceVoice(props: Props) {
       <strong>{job.subject}</strong><span>{job.progress || "Research could not finish."}</span>
       {!job.receipt && <button type="button" onClick={() => retryResearch(job.id, job.revision)} aria-label={`Retry research: ${job.subject}`}>Retry research</button>}
     </div>)}
+    </div>}
   </section>;
   // Only presentation moves. The call and research remain owned here. Outcomes
   // join Chat as transient content rather than a second worker-management panel.
   return <>
     {props.clarificationHost ? createPortal(questionPanel, props.clarificationHost) : null}
     {embedded ? <>
-      {createPortal(active ? <div className="space-voice-call__scene" onKeyDown={escape}>{scene}<span className="space-voice-call__readiness" role="status">{voiceStatus}</span></div> : null, props.sceneHost!)}
+      {createPortal(active ? <div className="space-voice-call__scene" onKeyDown={escape}>{scene}
+        {compact ? <VoiceActivityLine status={voiceStatus} jobs={activityJobs} stages={stages}
+          tickets={ticketList} onTicket={ticketNavigation.openTicket} onFocus={focusConversation}
+          onRetry={job => retryResearch(job.id, job.revision)} onRetrySummary={id => deliveries.retrySummary(id)}
+          notice={inlineNotice} noticeLabel={notice} problem={error} />
+          : <span className="space-voice-call__readiness" role="status">{voiceStatus}</span>}
+      </div> : null, props.sceneHost!)}
       {createPortal(controls, props.controlsHost!)}
     </> : controls}
     {!props.hideConversationText && props.resultsHost ? createPortal(content, props.resultsHost) : null}

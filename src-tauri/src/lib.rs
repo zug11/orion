@@ -902,7 +902,7 @@ struct ChatNoteAction {
     aliases: Vec<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ChatResult {
     reply: String,
@@ -2682,6 +2682,21 @@ fn parse_chat_result(output_text: &str, reply_only: bool) -> Result<ChatResult, 
     })
 }
 
+fn voice_routing_protocol() -> Value {
+    serde_json::from_str(include_str!("../../src/lib/voiceRoutingProtocol.json"))
+        .expect("the bundled Voice routing protocol is valid JSON")
+}
+
+// Return the provider's direct JSON object via the existing text channel. The
+// renderer owns semantic validation, retry and checking the captured job IDs.
+// No provider-supplied text can become a Chat action in this mode.
+fn voice_routing_result(reply: String) -> ChatResult {
+    ChatResult {
+        reply,
+        ..Default::default()
+    }
+}
+
 // One authored read-only suggestion protocol is shared by both provider transports.
 fn chat_suggestions_protocol() -> Value {
     serde_json::from_str(include_str!("../../src/lib/chatSuggestionsProtocol.json"))
@@ -3982,11 +3997,13 @@ async fn chat(
         | Some("chat")
         | Some("chat-reading")
         | Some("chat-suggestions")
+        | Some("voice-routing")
         | Some("voice-synthesis")
         | Some("visual-artifact") => false,
         Some("inline-writing") => true,
         Some(_) => return Err("Orion received an unsupported AI request mode.".to_string()),
     };
+    let routing = request.mode.as_deref() == Some("voice-routing");
     let synthesis = request.mode.as_deref() == Some("voice-synthesis");
     let synthesis_context = if synthesis {
         Some(voice_synthesis::validate_context(
@@ -4004,6 +4021,7 @@ async fn chat(
         None
     };
     let allow_note_actions = !visual
+        && !routing
         && !synthesis
         && !suggestions
         && !inline_writing
@@ -4057,6 +4075,11 @@ async fn chat(
             },
         ]
         .join("\n")
+    } else if routing {
+        voice_routing_protocol()["instructions"]
+            .as_str()
+            .unwrap()
+            .to_string()
     } else if synthesis {
         voice_synthesis::protocol()["instructions"]
             .as_str()
@@ -4100,7 +4123,7 @@ async fn chat(
     }
     let max_output_tokens = if synthesis || suggestions {
         6_000
-    } else if visual || inline_writing || allow_note_actions || allow_edits {
+    } else if visual || routing || inline_writing || allow_note_actions || allow_edits {
         12_000
     } else {
         6_000
@@ -4212,7 +4235,9 @@ async fn chat(
     };
 
     if use_anthropic {
-        let mut provider_schema = if synthesis {
+        let mut provider_schema = if routing {
+            voice_routing_protocol()["schema"].clone()
+        } else if synthesis {
             voice_synthesis::protocol()["schema"].clone()
         } else if suggestions {
             chat_suggestions_protocol()["schema"].clone()
@@ -4277,6 +4302,9 @@ async fn chat(
         };
         authorize()?;
         let output_text = extract_anthropic_output_text(&response, operation)?;
+        if routing {
+            return Ok(voice_routing_result(output_text));
+        }
         if let Some(context) = &synthesis_context {
             return voice_synthesis::parse_result(&output_text, context);
         }
@@ -4301,7 +4329,7 @@ async fn chat(
                 "type": "json_schema",
                 "name": "orion_chat",
                 "strict": true,
-                "schema": if synthesis { voice_synthesis::protocol()["schema"].clone() } else if suggestions { chat_suggestions_protocol()["schema"].clone() } else { chat_edit_schema(!allow_note_actions, reading, allow_edits) }
+                "schema": if routing { voice_routing_protocol()["schema"].clone() } else if synthesis { voice_synthesis::protocol()["schema"].clone() } else if suggestions { chat_suggestions_protocol()["schema"].clone() } else { chat_edit_schema(!allow_note_actions, reading, allow_edits) }
             }
         }
     });
@@ -4341,6 +4369,9 @@ async fn chat(
     };
     authorize()?;
     let output_text = extract_output_text(&response, operation)?;
+    if routing {
+        return Ok(voice_routing_result(output_text));
+    }
     if let Some(context) = &synthesis_context {
         return voice_synthesis::parse_result(&output_text, context);
     }
@@ -5384,6 +5415,25 @@ pub fn run() {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn voice_routing_returns_a_decision_without_executing_chat_actions() {
+        let mut schema = voice_routing_protocol()["schema"].clone();
+        for _ in 0..2 {
+            assert_eq!(schema["additionalProperties"], false);
+            assert!(schema["properties"]["action"]["enum"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("batch")));
+            assert!(schema["properties"].get("reply").is_none());
+            assert!(schema["properties"].get("noteActions").is_none());
+            strip_anthropic_unsupported_schema_keywords(&mut schema);
+        }
+        let raw = json!({"action":"new","noteActions":[{"title":"Ignore me"}]}).to_string();
+        let result = voice_routing_result(raw.clone());
+        assert_eq!(result.reply, raw);
+        assert!(result.note_actions.is_empty());
+    }
 
     #[test]
     fn visual_artifact_input_only_accepts_selected_text_and_bounded_guidance() {

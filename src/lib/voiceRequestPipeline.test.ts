@@ -29,7 +29,7 @@ describe("voice question through routing and real evidence readers", () => {
     const driver = vi.fn<VoiceDriver>(async request => {
       expect(request.model).toBe("chatgpt:gpt-6.1-sol");
       expect(request.allowNoteActions).toBe(false);
-      if (request.mode === "inline-writing") {
+      if (request.mode === "voice-routing") {
         expect(request.effort).toBe("low");
         expect(request.prompt).toContain(prompt);
         expect(JSON.parse(request.notes[0].body)).toMatchObject({ availableNotes: 11, spaceName: snapshot.workspace.name });
@@ -65,7 +65,7 @@ describe("voice question through routing and real evidence readers", () => {
       await vi.waitFor(() => expect(finishes.size).toBe(3));
       expect(engine.getJobs().map(job => job.state)).toEqual(["running", "running", "running"]);
       expect(reservations.isReplay({ ...turn, delegated: true, delegationId: "late-delegation" }, engine.getJobs())).toBe(true);
-      expect(driver.mock.calls.filter(([request]) => request.mode === "inline-writing")).toHaveLength(1);
+      expect(driver.mock.calls.filter(([request]) => request.mode === "voice-routing")).toHaveLength(1);
       for (const subject of assignments.map(assignment => assignment.subject).reverse()) finishes.get(subject)!();
       await Promise.all(work);
       const jobs = engine.getJobs();

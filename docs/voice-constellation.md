@@ -45,6 +45,19 @@ not stop remote playback. Remove capture listeners before deliberate disposal.
   moves and clearing Chat. Portal controls handle Escape and restore focus to the
   visible call control when the compact panel closes.
 
+- In full Chat the status under the orbs separates microphone activity from
+  work. The single moving arc means research is running. Two shorter arcs
+  turn the other way while Orion prepares a reply or waits to speak. Ready
+  results carry a check and failures an exclamation mark. The text labels
+  also work with motion reduced. The status opens a disclosure with details
+  and safe retries without adding messages to the composer. Escape returns
+  focus to the status. A ticket list opens twenty rows at a time.
+- A finding accepted by the voice connection may still be silent. Keep the
+  waiting cue until measured output, the next transcript, a change of
+  recipient, call teardown or a 15-second fallback. Ready means a result is
+  available for discussion. No timer or transport acknowledgment confirms
+  playback. This display state never retries speech or takes the microphone.
+
 - The currently focused conversation reacts to listening and output energy.
   Selecting a completed worker moves both poses to that worker; the main orb
   retains its separate receiving reaction when findings arrive.
@@ -117,6 +130,11 @@ can select one to four readers from note count and text workload locally, partit
 note IDs exactly once without a planning-provider call. Explicit counts remain exact.
 Scope decisions use low reasoning effort; actual research retains the saved model
 and effort. Generated scopes never grant permission to save or edit.
+
+For inventory questions the local ticket index supplies the answer before
+planning. Other scoped decisions use the same direct JSON schema on both
+providers. A plan cannot change the human request. A spoken finding and its
+detailed answer share the same evidence budget and can reuse citations.
 
 OpenAI and ElevenLabs share this host admission. Their voice policies ask for the
 whole original request once and let the host choose a useful team. ElevenLabs keeps

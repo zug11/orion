@@ -6,6 +6,9 @@ import { preparedFindingReference, type PreparedVoiceFinding, type VoiceFindingS
 const COLLECTION_MS = 1_200;
 const OFFER_GAP_MS = 8_000;
 const SYNTHESIS_TIMEOUT_MS = 45_000;
+// A handoff can precede audible output by several seconds. Providers can
+// also decline a contribution, so never wait indefinitely or mark it heard.
+const OUTPUT_WAIT_MS = 15_000;
 type OfferState = "preparing" | "waiting" | "deferred" | "failed" | "shared";
 interface Options {
   enabled: () => boolean;
@@ -33,6 +36,8 @@ export class VoiceFindingScheduler {
   private timer?: ReturnType<typeof setTimeout>;
   private epoch = 0;
   private lastOffer = -Infinity;
+  private pendingOutput = new Set<VoiceDelivery>();
+  private outputTimer?: ReturnType<typeof setTimeout>;
   private offers = new Map<string, { delivery: VoiceDelivery; state: OfferState }>();
   private preparation?: Preparation;
   private prepared?: Prepared;
@@ -55,6 +60,26 @@ export class VoiceFindingScheduler {
     this.wake();
   }
   status(id: string, revision: number) { const offer = this.offers.get(id); return offer?.delivery.revision === revision ? offer.state : undefined; }
+  displayStatus(id: string, revision: number) {
+    const offer = this.offers.get(id);
+    if (offer?.delivery.revision !== revision) return;
+    return offer.state === "shared" && this.pendingOutput.has(offer.delivery) ? "awaiting" : offer.state;
+  }
+  private endOutputWait = () => {
+    if (!this.pendingOutput.size) return;
+    clearTimeout(this.outputTimer);
+    this.pendingOutput.clear();
+    this.options.onChange?.();
+  };
+  private shared(items: VoiceDelivery[]) {
+    const completions = items.filter(item => item.id && item.completion);
+    if (completions.length) {
+      clearTimeout(this.outputTimer);
+      this.pendingOutput = new Set(completions);
+      this.outputTimer = setTimeout(this.endOutputWait, OUTPUT_WAIT_MS);
+    }
+    this.mark(items, "shared");
+  }
   private mark(items: readonly VoiceDelivery[], state: OfferState) {
     let changed = false;
     for (const item of items) if (item.id && item.completion) {
@@ -77,10 +102,14 @@ export class VoiceFindingScheduler {
     this.mark(items, "preparing"); this.wake();
   }
   transcript(role: "user" | "assistant" = "user", quietForMs = 0, delta?: string) {
+    if (delta?.trim()) this.endOutputWait();
     this.timing.transcript(Date.now(), role, quietForMs, delta);
     this.wake();
   }
-  audio(activity: VoiceActivity) { this.timing.audio(activity); this.wake(); }
+  audio(activity: VoiceActivity) {
+    if (activity.outputActive && (activity.outputMeasured || activity.measured)) this.endOutputWait();
+    this.timing.audio(activity); this.wake();
+  }
   canUpdateContext() { return this.timing.contextSafe(); }
   contextChanged() { this.contextPending = true; this.wake(); }
   reference(item: VoiceDelivery) {
@@ -92,6 +121,7 @@ export class VoiceFindingScheduler {
     if (pending) { clearTimeout(pending.timeout); pending.controller.abort(); }
   }
   clear() {
+    this.endOutputWait();
     this.epoch++; clearTimeout(this.timer); this.timer = undefined;
     this.abortPreparation(); this.prepared = undefined; this.queue.clear();
     this.offers.clear(); this.suppressed = new WeakMap(); this.previousOffers = [];
@@ -100,6 +130,7 @@ export class VoiceFindingScheduler {
   reset() { this.clear(); this.timing.reset(); }
   /** Keep admitted findings, but never send an old recipient's prepared speech. */
   handoff() {
+    this.endOutputWait();
     this.epoch++; clearTimeout(this.timer); this.timer = undefined; this.timing.handoff();
     this.abortPreparation(); this.prepared = undefined;
   }
@@ -165,7 +196,7 @@ export class VoiceFindingScheduler {
         const ids = new Set(included.map(item => item.delegationId));
         const delegationId = ids.size === 1 ? included[0].delegationId : null;
         if (this.options.sendPrepared?.(preparedFindingReference(prepared.finding), prepared.finding.result.reply, delegationId)) {
-          this.queue.remove(included); this.mark(included, "shared");
+          this.queue.remove(included); this.shared(included);
           const deferred = prepared.items.filter(item => !included.includes(item));
           for (const item of deferred) this.suppressed.set(item, conversation.key);
           this.mark(deferred, "deferred"); this.prepared = undefined;
@@ -189,7 +220,7 @@ export class VoiceFindingScheduler {
   private offerDirect(item: QueuedVoiceDelivery) {
     if (item.reference !== undefined && !this.options.sendReference?.(item)) return;
     if (!this.options.send(item)) return;
-    this.queue.remove([item]); this.mark([item], "shared");
+    this.queue.remove([item]); this.shared([item]);
     this.timing.offered(Date.now(), item.background, item.completion);
   }
   wake() {

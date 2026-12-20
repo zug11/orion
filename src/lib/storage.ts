@@ -1,3 +1,4 @@
+import voiceRouting from "./voiceRoutingProtocol.json";
 import { isChatGPTModel } from "./chatgpt";
 import { validatedVisualReview } from "./visualReviewInput";
 import reviewInstructions from "./visualReviewInstructions.txt?raw";
@@ -1555,7 +1556,7 @@ export async function chatWithOrion(
   const suggestionContext = request.mode === "chat-suggestions" ? parseChatSuggestionContext(request.suggestionContext) : undefined;
   const synthesisContext = request.mode === "voice-synthesis" ? parseVoiceSynthesisContext(request.synthesisContext) : undefined;
   const queueKey = request.mode === "visual-artifact" ? "visual-artifact" : synthesisContext ? "voice-synthesis" : suggestionContext ? "chat-suggestions" : "chat";
-  const visualSignal = request.mode === "visual-artifact" ? signal : undefined;
+  const visualSignal = request.mode === "visual-artifact" || request.mode === "voice-routing" ? signal : undefined;
   let result: ChatResult;
   if (isTauriRuntime()) {
     const channel = onVisualDelta ? new (await import("@tauri-apps/api/core")).Channel<string>() : undefined;
@@ -1569,6 +1570,7 @@ export async function chatWithOrion(
       // message for the same Chat/voice error path used by browser providers.
       throw typeof error === "string" ? new Error(error) : error;
     });
+    if (request.mode === "voice-routing") return { reply: isRecord(value) && typeof value.reply === "string" ? value.reply : "" };
     result = synthesisContext ? { reply: "", synthesis: parseVoiceSynthesisResult(isRecord(value) ? value.synthesis : undefined, synthesisContext) } : suggestionContext
       ? parseChatSuggestionResult({ suggestions: isRecord(value) ? value.suggestions : undefined }, suggestionContext)
       : parseChatResult(value, request.mode === "chat-reading", chatRequestAllowsEdits(request));
@@ -1970,7 +1972,7 @@ async function chatInBrowser(
     ...(onDelta ? { stream: true } : {}),
     model: request.model || "gpt-5.6-sol",
     store: false,
-    max_output_tokens: request.mode === "voice-synthesis" || request.mode === "chat-suggestions" ? 6_000 : inlineWriting || request.mode === "visual-artifact" || allowNoteActions || chatRequestAllowsEdits(request) ? 12_000 : 6_000,
+    max_output_tokens: request.mode === "voice-synthesis" || request.mode === "chat-suggestions" ? 6_000 : inlineWriting || request.mode === "voice-routing" || request.mode === "visual-artifact" || allowNoteActions || chatRequestAllowsEdits(request) ? 12_000 : 6_000,
     instructions: chatProviderInstructions(request),
     input: request.visualReview ? [{ role: "user", content: [
       { type: "input_text", text: JSON.stringify(chatProviderPayload(request)) },
@@ -2005,6 +2007,8 @@ async function chatInBrowser(
 
   const data = (onDelta ? await readVisualProviderStream(response, "openai", onDelta) : await response.json()) as OpenAIResponse;
   const outputText = extractBrowserOutputText(data, operation);
+  // Pass the single structured document to the same host validator and retry loop as desktop.
+  if (request.mode === "voice-routing") return { reply: outputText };
   try {
     return request.mode === "voice-synthesis"
       ? { reply: "", synthesis: parseVoiceSynthesisResult(JSON.parse(outputText) as unknown, parseVoiceSynthesisContext(request.synthesisContext)) }
@@ -2108,7 +2112,7 @@ async function chatInBrowserWithAnthropic(
   const body = {
     ...(onDelta ? { stream: true } : {}),
     model: request.model || "claude-sonnet-5",
-    max_tokens: request.mode === "voice-synthesis" || request.mode === "chat-suggestions" ? 6_000 : inlineWriting || request.mode === "visual-artifact" || allowNoteActions || chatRequestAllowsEdits(request) ? 12_000 : 6_000,
+    max_tokens: request.mode === "voice-synthesis" || request.mode === "chat-suggestions" ? 6_000 : inlineWriting || request.mode === "voice-routing" || request.mode === "visual-artifact" || allowNoteActions || chatRequestAllowsEdits(request) ? 12_000 : 6_000,
     system: chatProviderInstructions(request),
     messages: [
       {
@@ -2133,6 +2137,8 @@ async function chatInBrowserWithAnthropic(
     response,
     operation,
   );
+  // Pass the single structured document to the same host validator and retry loop as desktop.
+  if (request.mode === "voice-routing") return { reply: outputText };
   try {
     return request.mode === "voice-synthesis"
       ? { reply: "", synthesis: parseVoiceSynthesisResult(JSON.parse(outputText) as unknown, parseVoiceSynthesisContext(request.synthesisContext)) }
@@ -3414,6 +3420,7 @@ const INLINE_WRITING_RESULT_SCHEMA = {
 
 function chatRequestAllowsNoteActions(request: ChatRequest): boolean {
   return (
+    request.mode !== "voice-routing" &&
     request.mode !== "voice-synthesis" &&
     request.mode !== "visual-artifact" &&
     request.mode !== "inline-writing" &&
@@ -3440,6 +3447,7 @@ function chatProviderInstructions(request: ChatRequest): string {
     const plan = !packet.drawing;
     return [artifactBaseInstructions, illustrationInstructions, calculatorInstructions, ...(plan ? [deferredDrawingInstructions] : [])].join("\n");
   }
+  if (request.mode === "voice-routing") return voiceRouting.instructions;
   if (request.mode === "voice-synthesis") return VOICE_SYNTHESIS_INSTRUCTIONS;
   if (request.mode === "chat-suggestions") return CHAT_SUGGESTIONS_INSTRUCTIONS;
   if (request.mode === "inline-writing") return INLINE_WRITING_INSTRUCTIONS;
@@ -3454,6 +3462,7 @@ function chatProviderInstructions(request: ChatRequest): string {
 }
 
 function chatResponseSchema(request: ChatRequest): Record<string, unknown> {
+  if (request.mode === "voice-routing") return voiceRouting.schema;
   if (request.mode === "voice-synthesis") return VOICE_SYNTHESIS_SCHEMA;
   if (request.mode === "chat-suggestions") return CHAT_SUGGESTIONS_SCHEMA;
   if (request.mode === "inline-writing" || request.mode === "visual-artifact") return INLINE_WRITING_RESULT_SCHEMA;
