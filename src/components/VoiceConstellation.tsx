@@ -1,4 +1,4 @@
-import { workerStage, type FindingStage } from "./VoiceActivityLine";
+import { workerStage, type FindingStage } from "../lib/voiceWorkerStage";
 import type { Settings } from "../types";
 import { resolveAtmospherePalette } from "../lib/homeAtmosphere";
 import { resolveThemeMode, resolveThemePalette } from "../lib/theme";

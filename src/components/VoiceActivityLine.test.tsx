@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { VoiceActivityLine, type FindingStage } from "./VoiceActivityLine";
+import { VoiceActivityLine } from "./VoiceActivityLine";
+import type { FindingStage } from "../lib/voiceWorkerStage";
 import type { VoiceWorkOrder } from "../lib/voiceResearch";
 
 afterEach(cleanup);

@@ -1,3 +1,4 @@
+import type { FindingStage, OfferState } from "./voiceWorkerStage";
 import { VoiceDeliveryQueue, type VoiceDelivery, type QueuedVoiceDelivery } from "./voiceConversation";
 import { VoiceDeliveryTiming } from "./voiceDeliveryTiming";
 import type { VoiceActivity } from "./liveVoice";
@@ -9,7 +10,6 @@ const SYNTHESIS_TIMEOUT_MS = 45_000;
 // A handoff can precede audible output by several seconds. Providers can
 // also decline a contribution, so never wait indefinitely or mark it heard.
 const OUTPUT_WAIT_MS = 15_000;
-type OfferState = "preparing" | "waiting" | "deferred" | "failed" | "shared";
 interface Options {
   enabled: () => boolean;
   valid: (item: VoiceDelivery) => boolean;
@@ -60,7 +60,7 @@ export class VoiceFindingScheduler {
     this.wake();
   }
   status(id: string, revision: number) { const offer = this.offers.get(id); return offer?.delivery.revision === revision ? offer.state : undefined; }
-  displayStatus(id: string, revision: number) {
+  displayStatus(id: string, revision: number): FindingStage {
     const offer = this.offers.get(id);
     if (offer?.delivery.revision !== revision) return;
     return offer.state === "shared" && this.pendingOutput.has(offer.delivery) ? "awaiting" : offer.state;

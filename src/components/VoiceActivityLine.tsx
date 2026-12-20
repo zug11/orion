@@ -2,26 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, X } from "../lib/icons";
 import type { VoiceTicketList } from "../lib/voiceTicketRead";
 import type { VoiceWorkOrder } from "../lib/voiceResearch";
-import type { VoiceFindingScheduler } from "../lib/voiceFindingScheduler";
-
-export type FindingStage = ReturnType<VoiceFindingScheduler["displayStatus"]>;
-
-/** Research completion and delivery to the speaker have different clocks.
- * A successful handoff is never proof that someone heard the result. */
-export function workerStage(job: VoiceWorkOrder, delivery?: FindingStage) {
-  if (job.state === "failed") return "Needs attention";
-  if (job.state === "cancelled") return "Stopped";
-  if (job.state === "running") {
-    if (job.phase === "routing") return "Planning";
-    if (job.phase === "clarifying") return "Waiting for details";
-    if (job.phase === "queued") return "Queued";
-    return "Researching";
-  }
-  if (delivery === "preparing") return "Preparing reply";
-  if (delivery === "waiting" || delivery === "awaiting") return "Waiting to speak";
-  if (delivery === "failed") return "Voice summary unavailable";
-  return "Ready";
-}
+import { workerStage, type FindingStage } from "../lib/voiceWorkerStage";
 
 interface Props {
   status: string;
